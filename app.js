@@ -1,0 +1,2348 @@
+(function () {
+  'use strict';
+
+  // 安卓不做毛玻璃：给 html 加类，样式退回 90% 不透明实色
+  if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
+
+  var D = window.SAFE_DATA;
+  var $ = function (id) { return document.getElementById(id); };
+  var MAP_DIR = './assets/map/';
+  var KIND = {
+    code: { n: '有密码', order: 0 },
+    free: { n: '不用密码', order: 1 },
+    find: { n: '待找密码', order: 2 },
+    special: { n: '特殊' }
+  };
+  var SR_META = {
+    fixed: { n: '固定刷新', s: '固定刷新' },
+    rng:   { n: '概率刷新 · 需读档', s: '概率刷新' },
+    lock:  { n: '条件/门锁解锁', s: '条件解锁' },
+    time:  { n: '时段限定', s: '时段限定' },
+    miss:  { n: '会错过', s: '会错过' },
+    event: { n: '随机事件', s: '随机事件' },
+    dlc:   { n: '版本限定', s: '版本限定' }
+  };
+
+  if (!D || !D.safes) {
+    $('mapState').textContent = '数据没加载出来，退出重进一下。';
+    return;
+  }
+
+  // ---------- 图钉图形 ----------
+  // 外形照游戏暂停地图：28×32 圆角方块，底部正中小尖角；赚钱组照游戏犯罪类用八角。里面是 24 格里的实心剪影
+  var PIN_BODY = 'M6 1.2h16a4.8 4.8 0 0 1 4.8 4.8v14a4.8 4.8 0 0 1-4.8 4.8h-4.6L14 30.4l-3.4-5.6H6A4.8 4.8 0 0 1 1.2 20V6A4.8 4.8 0 0 1 6 1.2z';
+  var PIN_OCT = 'M8.4 1.2h11.2l7.2 7.2v9.2l-7.2 7.2h-2.2L14 30.4l-3.4-5.6H8.4l-7.2-7.2V8.4z';
+  var SIL = {
+    safe: 'M4 3h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 7.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 10a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3zM5 20h3v2H5zM16 20h3v2h-3z',
+    gun: 'M3 6h18v5h-8l-1.5 2.5H10L9 20H4.5L6 11H3z',
+    evt: 'M3 3h18v13h-9l-6 5v-5H3zM11 5.5h2v6h-2zM11 12.6h2v2h-2z',
+    watch: 'M8.5 2h7l1 4.5h-9zM7.5 17.5h9l-1 4.5h-7zM12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM11.2 8.5h1.6v3.2l2.2 1.6-.9 1.2-2.9-2.1z',
+    art: 'M7.5 9h8v13h-8zM9 6h5v3H9zM10.5 3.5h2v2.5h-2zM17 4h2v2h-2zM19.6 1.5h1.6v1.6h-1.6zM19.6 7h1.6v1.6h-1.6zM7.5 13.2h8v1.6h-8z',
+    bridge: 'M2 4.5h20v3h-1.5V21H17v-3a5 5 0 0 0-10 0v3H3.5V7.5H2z',
+    rare: 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z',
+    // 其余各类（含销赃点新版）
+    // 篮球框、水下发现、飞车特技、纹身店、藏身处、船坞照录屏里游戏地图的原图标描；理发店的剪刀本来就跟游戏一样；刷车点借游戏载具栏的正面车
+    hoop: 'M4 2h16v8.5h-4.6V6.2H8.6v4.3H4zM6.5 11.5h11v2h-11zM8 14.3h8l-1.6 3.4H9.6zM11 17.7h2v2.6h-2zM8 20.3h8v1.9H8z',
+    stunt: 'M2.5 21.5H21.5V3H19.2C18.2 13 12.4 18.6 2.5 19.4Z',
+    book: 'M2 5.5C5.5 4 9 4.5 11 6.5L11 20C9 18.5 5.5 18.3 2 19.5ZM22 5.5C18.5 4 15 4.5 13 6.5L13 20C15 18.5 18.5 18.3 22 19.5Z',
+    med: 'M8.9 5A3.1 3.1 0 1 0 15.1 5A3.1 3.1 0 1 0 8.9 5ZM8.4 9.2L15.6 9.2L18.2 14.5L22 18.6L22 21.5L2 21.5L2 18.6L5.8 14.5ZM12 12.6L14.2 16.6L9.8 16.6Z',
+    mural: 'M2 3L22 3L22 21L2 21ZM5 6L19 6L19 18L5 18ZM6.6 16.2L10.8 10.6L13.4 14L15.4 11.6L17.4 16.2ZM6.8 9.4A1.4 1.4 0 1 0 9.6 9.4A1.4 1.4 0 1 0 6.8 9.4Z',
+    car: 'M3 11L5.6 5.2C5.9 4.6 6.4 4.3 7 4.3H17C17.6 4.3 18.1 4.6 18.4 5.2L21 11V18.2H18.8V20.4H15.6V18.2H8.4V20.4H5.2V18.2H3ZM6.9 6.6L5.4 10.4H18.6L17.1 6.6ZM5.2 14.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0zM16 14.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0zM9.6 14.6H14.4V16H9.6Z',
+    shop_gun: 'M2 8L4.5 2.5L19.5 2.5L22 8ZM3 10L21 10L21 21.5L3 21.5ZM6.42 11.16L17.58 11.16L17.58 14.26L12.62 14.26L11.69 15.81L10.76 15.81L10.14 19.84L7.35 19.84L8.28 14.26L6.42 14.26Z',
+    shop_spray: 'M10 2.5L14 2.5L14 5.7L10 5.7ZM8 9L9.5 7.2L14.5 7.2L16 9L16 21.5L8 21.5ZM10 12L14 12L14 18L10 18ZM3.8 3.8A1.4 1.4 0 1 0 6.6 3.8A1.4 1.4 0 1 0 3.8 3.8ZM2.5 7.5A1.3 1.3 0 1 0 5.1 7.5A1.3 1.3 0 1 0 2.5 7.5ZM17.5 4.2A1.3 1.3 0 1 0 20.1 4.2A1.3 1.3 0 1 0 17.5 4.2Z',
+    shop_mod: 'M18.34 2.3L14.14 6.49L17.31 9.66L21.5 5.46A5.82 5.82 0 0 1 13.79 13.02L7.01 19.8A2.13 2.13 0 0 1 4 16.79L10.78 10.01A5.82 5.82 0 0 1 18.34 2.3Z',
+    shop_garage: 'M2 21.5L2 8.5L12 2.5L22 8.5L22 21.5ZM5 10.8L19 10.8L19 12.6L5 12.6ZM5 14.2L19 14.2L19 16L5 16ZM5 17.6L19 17.6L19 19.4L5 19.4Z',
+    shop_safehouse: 'M12 2.5L21.2 10V21.5H14.4V15.2H9.6V21.5H2.8V10Z',
+    shop_marina: 'M12 1.8a2.7 2.7 0 1 0 0 5.4a2.7 2.7 0 1 0 0-5.4zM12 3.3a1.2 1.2 0 1 1 0 2.4a1.2 1.2 0 1 1 0-2.4zM11 7.2h2v1.6h-2zM7.4 8.8h9.2v2H7.4zM11 10.8h2v8.4h-2zM3 13.4L5.5 12.3C6.4 16.4 8.8 19 12 19.3C15.2 19 17.6 16.4 18.5 12.3L21 13.4C19.9 18.6 16.4 21.8 12 22C7.6 21.8 4.1 18.6 3 13.4Z',
+    shop_hangar: 'M12 2C13.4 2 14 3.6 14 5.2L14 9.2L22 14.2L22 17L14 14L14 18.4L16.8 20.4L16.8 22L12 20.8L7.2 22L7.2 20.4L10 18.4L10 14L2 17L2 14.2L10 9.2L10 5.2C10 3.6 10.6 2 12 2Z',
+    shop_warehouse: 'M8 2.5L16 2.5L16 10.5L8 10.5ZM10 4.5L14 4.5L14 8.5L10 8.5ZM2 12.5L11 12.5L11 21.5L2 21.5ZM4.2 14.7L8.8 14.7L8.8 19.3L4.2 19.3ZM13 12.5L22 12.5L22 21.5L13 21.5ZM15.2 14.7L19.8 14.7L19.8 19.3L15.2 19.3Z',
+    shop_hair: 'M5.73 20.86L14.13 8.66L16.27 10.14L7.87 22.34ZM16.13 22.34L7.73 10.14L9.87 8.66L18.27 20.86ZM13.6 5A3.4 3.4 0 1 1 20.4 5A3.4 3.4 0 1 1 13.6 5ZM15.4 5A1.6 1.6 0 1 1 18.6 5A1.6 1.6 0 1 1 15.4 5ZM3.6 5A3.4 3.4 0 1 1 10.4 5A3.4 3.4 0 1 1 3.6 5ZM5.4 5A1.6 1.6 0 1 1 8.6 5A1.6 1.6 0 1 1 5.4 5Z',
+    shop_cloth: 'M8 2.5L3.6 4.6L1.4 9.2L5 11.2L6.2 9.8V21.5H17.8V9.8L19 11.2L22.6 9.2L20.4 4.6L16 2.5C15.3 4.1 13.8 5.1 12 5.1C10.2 5.1 8.7 4.1 8 2.5Z',
+    shop_tattoo: 'M12 21.2C5 15.6 2.4 12 2.4 8.2C2.4 5 4.8 3 7.4 3C9.4 3 11.2 4 12 5.6C12.8 4 14.6 3 16.6 3C19.2 3 21.6 5 21.6 8.2C21.6 12 19 15.6 12 21.2ZM2.5 9.4L21.5 7.6V9L2.5 10.8ZM4.4 13.6L19.6 12V13.4L4.4 15Z',
+    shop_wash: 'M3.8 20.68L3.8 17.81L6.67 16.58L9.13 12.89L15.28 12.89L18.15 16.58L20.2 17.81L20.2 20.68L19.3 20.68A2.79 2.79 0 0 0 13.72 20.68L10.28 20.68A2.79 2.79 0 0 0 4.7 20.68ZM14.87 20.68A1.64 1.64 0 1 0 18.15 20.68A1.64 1.64 0 1 0 14.87 20.68ZM5.85 20.68A1.64 1.64 0 1 0 9.13 20.68A1.64 1.64 0 1 0 5.85 20.68ZM5.5 3.64C6.46 5.8 7.9 6.88 7.9 8.2A2.4 2.4 0 0 1 3.1 8.2C3.1 6.88 4.54 5.8 5.5 3.64ZM12 1.46C13.04 3.8 14.6 4.97 14.6 6.4A2.6 2.6 0 0 1 9.4 6.4C9.4 4.97 10.96 3.8 12 1.46ZM18.5 3.64C19.46 5.8 20.9 6.88 20.9 8.2A2.4 2.4 0 0 1 16.1 8.2C16.1 6.88 17.54 5.8 18.5 3.64Z',
+    uw: 'M9.5 4.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM9.5 7a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM13.4 15.6l1.8-1.8l6.3 6.3l-1.8 1.8zM18.6 3.2a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8zM14.2 1.4a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4z',
+    meteor: 'M11.5 7L16 5.5L20.5 8.5L22 13.5L20 19L15 21.5L9.5 20L7.5 14.5L8.5 10ZM12.9 12.5A1.6 1.6 0 1 0 16.1 12.5A1.6 1.6 0 1 0 12.9 12.5ZM16.2 17A1.3 1.3 0 1 0 18.8 17A1.3 1.3 0 1 0 16.2 17ZM1.72 3.28L4.72 6.28L6.28 4.72L3.28 1.72ZM1.72 8.58L5.22 12.08L6.78 10.52L3.28 7.02ZM7.02 3.28L10.52 6.78L12.08 5.22L8.58 1.72Z',
+    landmark: 'M4 2L21 2L17.6 7.2L21 12.4L6.2 12.4L6.2 22L4 22Z',
+    sculpt: 'M8.4 5A2.6 2.6 0 1 0 13.6 5A2.6 2.6 0 1 0 8.4 5ZM8.8 9L13.2 9L15 6.6L16.4 3.4L19 4.6L17.2 9.2L16.6 16L7.4 16ZM5 17.6L19 17.6L19 22L5 22Z',
+    curio: 'M5 8.8A7 7 0 0 1 19 8.8C19 12.6 15.2 13.2 14.6 15.6C14.4 16.3 14.4 16.6 14.4 17L9.6 17C9.6 15.8 9.6 14.6 10.4 13.4C11.6 11.6 14.4 10.8 14.4 9A2.4 2.4 0 0 0 9.6 8.8L5 8.8ZM9.8 20.8A2.2 2.2 0 1 0 14.2 20.8A2.2 2.2 0 1 0 9.8 20.8Z',
+    mag: 'M4.5 2L19.5 2L19.5 22L4.5 22ZM7 4.5L17 4.5L17 7.7L7 7.7ZM7 9.6L17 9.6L17 14.8L7 14.8ZM7 16.8L13 16.8L13 18.6L7 18.6Z',
+    scoop: 'M2 5L22 5L22 19L2 19ZM5 8L6.8 8L6.8 16L5 16ZM8.6 8L10.4 8L10.4 16L8.6 16ZM12.2 8L14 8L14 16L12.2 16ZM15.8 8L17.6 8L17.6 16L15.8 16Z',
+    bottle: 'M14.51 5.67L17.53 8.04L15.58 10.53C14.58 11.82 16.99 14.19 14.98 16.76L11.73 20.92A2.4 2.4 0 0 1 8.36 21.34L3.82 17.79A2.4 2.4 0 0 1 3.41 14.42L6.66 10.26C8.67 7.69 11.55 9.46 12.56 8.17ZM9.44 11.22L13.38 14.29L9.71 18.98L5.78 15.91ZM16.95 2.71L19.82 4.95L18.28 6.92L15.41 4.67Z',
+    board: 'M2 3L22 3L22 14.5L18 14.5L18 22L15.6 22L15.6 14.5L8.4 14.5L8.4 22L6 22L6 14.5L2 14.5ZM5 6L19 6L19 8L5 8ZM5 10L14 10L14 12L5 12Z',
+    part: 'M19.23 10.44L21.93 10.82L21.93 13.18L19.23 13.56L18.22 16.01L19.85 18.19L18.19 19.85L16.01 18.22L13.56 19.23L13.18 21.93L10.82 21.93L10.44 19.23L7.99 18.22L5.81 19.85L4.15 18.19L5.78 16.01L4.77 13.56L2.07 13.18L2.07 10.82L4.77 10.44L5.78 7.99L4.15 5.81L5.81 4.15L7.99 5.78L10.44 4.77L10.82 2.07L13.18 2.07L13.56 4.77L16.01 5.78L18.19 4.15L19.85 5.81L18.22 7.99ZM8.8 12A3.2 3.2 0 1 0 15.2 12A3.2 3.2 0 1 0 8.8 12Z',
+    song: 'M7.6 4.6L7.6 15.56A2.9 2.9 0 1 0 9.3 18.2L9.3 7.4L17.4 5.6L17.4 13.56A2.9 2.9 0 1 0 19.1 16.2L19.1 2.6Z',
+    bank: 'M2 8.6L12 2.2L22 8.6ZM3.2 10.4L5.8 10.4L5.8 18.4L3.2 18.4ZM8.2 10.4L10.8 10.4L10.8 18.4L8.2 18.4ZM13.6 10.4L16.2 10.4L16.2 18.4L13.6 18.4ZM18.4 10.4L21 10.4L21 18.4L18.4 18.4ZM2 20L22 20L22 22.2L2 22.2Z',
+    smash: 'M-1.76 7.32L6.98 -1.41L11.01 2.62L8.25 5.37L16.99 14.11L15.11 15.99L6.37 7.25L2.27 11.35ZM14 17L18.5 13.5L19.5 19.5ZM8.6 21.8L12.6 18.4L13 22Z',
+    loan: 'M2 6L22 6L22 18L2 18ZM8.2 12A3.8 3.8 0 1 0 15.8 12A3.8 3.8 0 1 0 8.2 12ZM10.2 12A1.8 1.8 0 1 0 13.8 12A1.8 1.8 0 1 0 10.2 12ZM4.3 12A1.1 1.1 0 1 0 6.5 12A1.1 1.1 0 1 0 4.3 12ZM17.5 12A1.1 1.1 0 1 0 19.7 12A1.1 1.1 0 1 0 17.5 12Z',
+    stash: 'M4 9.5L7.5 9.5C7.5 3 16.5 3 16.5 9.5L20 9.5A2 2 0 0 1 22 11.5L22 18.5A2 2 0 0 1 20 20.5L4 20.5A2 2 0 0 1 2 18.5L2 11.5A2 2 0 0 1 4 9.5ZM9.7 9.5C9.7 6 14.3 6 14.3 9.5ZM5 13.4L19 13.4L19 15.2L5 15.2Z',
+    knife: 'M2 2L5.6 2L5.6 22L2 22ZM18.4 2L22 2L22 22L18.4 22ZM18.2 12C18.2 12.87 17.21 13.24 16.22 13.24L13.74 13.24L10.64 18.2L8.9 18.2L10.76 13.24L8.03 13.24L6.79 14.98L5.8 14.98L6.54 12L5.8 9.02L6.79 9.02L8.03 10.76L10.76 10.76L8.9 5.8L10.64 5.8L13.74 10.76L16.22 10.76C17.21 10.76 18.2 11.13 18.2 12Z',
+    chute: 'M2.5 11.2A9.5 9.5 0 0 1 21.5 11.2A3.17 3.17 0 0 1 15.17 11.2A3.17 3.17 0 0 1 8.83 11.2A3.17 3.17 0 0 1 2.5 11.2ZM3.88 14.25L9.98 20.05L11.22 18.75L5.12 12.95ZM18.88 12.95L12.78 18.75L14.02 20.05L20.12 14.25ZM11.2 13.6L11.2 18L12.8 18L12.8 13.6ZM9.8 20.2A2.2 2.2 0 1 0 14.2 20.2A2.2 2.2 0 1 0 9.8 20.2Z',
+    pick: 'M4.2 11L4.2 6.2C4.2 3.8 6 2 6 2C6 2 7.8 3.8 7.8 6.2L7.8 11ZM10.2 11L10.2 6.2C10.2 3.8 12 2 12 2C12 2 13.8 3.8 13.8 6.2L13.8 11ZM16.2 11L16.2 6.2C16.2 3.8 18 2 18 2C18 2 19.8 3.8 19.8 6.2L19.8 11ZM2 13.2L22 13.2L22 22L2 22ZM10 16L14 16L14 19.2L10 19.2Z',
+    egg: 'M12 2C16.8 2 19.8 9 19.8 14A7.8 7.8 0 0 1 4.2 14C4.2 9 7.2 2 12 2ZM6.2 12.2L9 10L12 12.2L15 10L17.8 12.2L17.8 15.2L15 13L12 15.2L9 13L6.2 15.2Z',
+    randy: 'M8 2L16 2L16 5L8 5ZM5 4L7 4L7 6.5L17 6.5L17 4L19 4A1 1 0 0 1 20 5L20 21A1 1 0 0 1 19 22L5 22A1 1 0 0 1 4 21L4 5A1 1 0 0 1 5 4ZM7 10L17 10L17 12L7 12ZM7 14L17 14L17 16L7 16ZM7 18L13 18L13 20L7 20Z',
+    order: 'M7 7A5 5 0 1 0 11.58 14L14 14L14 17L16.5 17L16.5 14L18 14L18 18L20.5 18L20.5 14L22 14L22 10L11.58 10A5 5 0 0 0 7 7ZM5 12A2 2 0 1 0 9 12A2 2 0 1 0 5 12Z',
+    fish: 'M1.6 12C4.2 7.7 8 5.6 11.8 5.6C15 5.6 17.4 7.3 18.9 9.5L22.4 6.4V17.6L18.9 14.5C17.4 16.7 15 18.4 11.8 18.4C8 18.4 4.2 16.3 1.6 12ZM5.2 11A1.3 1.3 0 1 0 7.8 11A1.3 1.3 0 1 0 5.2 11ZM10.6 8.4C11.8 10.6 11.8 13.4 10.6 15.6L12 15.6C13.1 13.4 13.1 10.6 12 8.4Z',
+    legend: 'M2.4 10A2.1 2.1 0 1 0 6.6 10A2.1 2.1 0 1 0 2.4 10ZM6.6 5.6A2.2 2.2 0 1 0 11 5.6A2.2 2.2 0 1 0 6.6 5.6ZM13 5.6A2.2 2.2 0 1 0 17.4 5.6A2.2 2.2 0 1 0 13 5.6ZM17.4 10A2.1 2.1 0 1 0 21.6 10A2.1 2.1 0 1 0 17.4 10ZM12 11.2C15 11.2 18.2 15.6 18.2 18.4C18.2 20.4 16.6 21.4 15 21.4C13.6 21.4 13 20.6 12 20.6C11 20.6 10.4 21.4 9 21.4C7.4 21.4 5.8 20.4 5.8 18.4C5.8 15.6 9 11.2 12 11.2Z',
+    fence: 'M9 2L15 2L13.4 5.2L10.6 5.2ZM8 6.8L16 6.8C19.8 9.6 21.6 14 20.6 17.8A3.6 3.6 0 0 1 17.4 21.6L6.6 21.6A3.6 3.6 0 0 1 3.4 17.8C2.4 14 4.2 9.6 8 6.8ZM8.94 11.53L11.19 11.53L11.19 10.07L12.81 10.07L12.81 11.53L15.06 11.53L15.06 13.08L10.56 13.08L10.56 14.63L15.06 14.63L15.06 19.27L12.81 19.27L12.81 20.73L11.19 20.73L11.19 19.27L8.94 19.27L8.94 17.72L13.44 17.72L13.44 16.17L8.94 16.17Z'
+  };
+  var SIL_MISSING = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z';
+  function silOf(k) { return SIL[k] || SIL_MISSING; }
+
+  // ---------- 类别 ----------
+  // 照游戏地图的规矩：底板颜色和形状管分组，剪影管具体是什么。远景只画小圆点时一种颜色就是一组
+  // 赚钱组照游戏犯罪类用黄八角、深色剪影；店铺组用游戏商店的粉色。ico 是左栏用的分组图标
+  var GROUPS = [
+    { g: 'col', n: '收集品', en: 'COLLECTIBLES', c: '#e8802c', ico: 'safe' },
+    { g: 'side', n: '支线任务', en: 'SIDE JOBS', c: '#3d84e0', ico: 'randy' },
+    { g: 'money', n: '赚钱', en: 'MONEY', c: '#f2c21b', body: PIN_OCT, ink: '#1d1828', ico: 'fence' },
+    { g: 'stunt', n: '特技', en: 'STUNTS', c: '#8a5ad8', ico: 'stunt' },
+    { g: 'veh', n: '载具', en: 'VEHICLES', c: '#12a394', ico: 'car' },
+    { g: 'wpn', n: '武器', en: 'WEAPONS', c: '#e0405a', ico: 'gun' },
+    { g: 'story', n: '支线与彩蛋', en: 'STORIES', c: '#62ad2c', ico: 'egg' },
+    { g: 'shop', n: '店铺房产', en: 'SHOPS & PROPERTY', c: '#ea62a4', ico: 'shop_safehouse' }
+  ];
+  var GROUP_ZH = { '收集品': 'col', '支线任务': 'side', '赚钱': 'money', '特技': 'stunt', '载具': 'veh', '武器': 'wpn', '支线与彩蛋': 'story' };
+  var GROUP_BY = {};
+  GROUPS.forEach(function (G) { GROUP_BY[G.g] = G; });
+  // 第一次打开默认开的几类：主打的保险箱，加上玩家最想找、点数不多的几类，一进来就有图钉又不挤
+  // 首开只开玩家最想找的：保险箱（工具本名）、兰迪心愿单和偷车订单（他主推的偷车线）、稀有车；合计 175 个点，不过 180 能直接画图钉
+  var DEFAULT_ON = ['safe', 'randy', 'order', 'rare'];
+
+  // 1.0、1.1 就有的图层：沿用原来的存储键和说明
+  var OLD = {
+    safe: {
+      g: 'col', list: D.safes, store: 'opened_v1', n: '保险箱', doneWord: '已开',
+      btn: ['标记已开', '✓ 已开过']
+    },
+    hoop: {
+      g: 'col', list: D.hoops || [], store: 'hoops_v1', n: '篮球框', doneWord: '已投',
+      btn: ['标记已投', '✓ 已投进'],
+      lbl: '投法', how: '附近找个篮球，投进一球就算', tip: '找不到球就进专注状态，球会高亮。'
+    },
+    stunt: {
+      g: 'stunt', list: D.stunts || [], store: 'stunts_v1', n: '飞车特技', doneWord: '已完成',
+      btn: ['标记完成', '✓ 已完成'],
+      lbl: '玩法', how: '从坡道、桥梁、工地直接飞出去', tip: '每个都有单独的挑战，发现后在地图「探索」里看要求。'
+    },
+    book: {
+      g: 'col', list: D.books || [], store: 'books_v1', n: '书籍交换', doneWord: '已找到',
+      btn: ['标记找到', '✓ 已找到'],
+      lbl: '能找到的书', tip: '在图书交换里找冒险书籍，作者是 H·C·格里格斯。'
+    },
+    med: {
+      g: 'col', list: D.meds || [], store: 'meds_v1', n: '冥想', doneWord: '已冥想',
+      btn: ['标记已冥想', '✓ 已冥想'], lbl: '冥想点', tip: '冥想能涨专注值。'
+    },
+    mural: {
+      g: 'col', list: D.murals || [], store: 'murals_v1', n: '1010壁画', doneWord: '已找到',
+      btn: ['标记找到', '✓ 已找到'],
+      lbl: '壁画名', tip: '找到 1010 艺术家标记后，拍一张附近壁画发给他就行。'
+    },
+    car: {
+      g: 'veh', list: D.cars || [], store: 'cars_v1', n: '刷车点', doneWord: '已找到',
+      btn: ['标记找到', '✓ 已找到'], lbl: '车', tip: ''
+    }
+  };
+  // 店铺房产按小类拆开，共用 1.1 的 shops_v1 存储
+  var SHOP_K = {
+    gun: '武装国度', spray: '喷漆室', mod: '改装店', garage: '车库', safehouse: '藏身处', marina: '船坞',
+    hangar: '机库', warehouse: '仓库', hair: '理发店', cloth: '服装店', tattoo: '纹身店', wash: '洗车行'
+  };
+
+  var STORES = {};
+  function storeOf(key, obj) {
+    return STORES[key] || (STORES[key] = { key: key, obj: !!obj, cats: [], failed: false });
+  }
+  var CATS = [], CAT = {};
+  function addCat(c) {
+    if (!c.list.length) return;
+    var G = GROUP_BY[c.g];
+    c.c = G.c;
+    c.body = G.body || PIN_BODY;
+    c.ink = G.ink || '#fff';
+    c.done = {};
+    // 没名字的点（没有 n，或 n 就是类别名）叫「区域 · 第几个」，按数据里的原顺序编号；同一区域只有一个就只写区域名
+    var bare = {}, seq = {};
+    c.list.forEach(function (s) { if (!s.n || s.n === c.n) bare[s.a] = (bare[s.a] || 0) + 1; });
+    c.byId = {};
+    c.list.forEach(function (s) {
+      c.byId[s.id] = s;
+      if (s.n && s.n !== c.n) return;
+      seq[s.a] = (seq[s.a] || 0) + 1;
+      s.nm = bare[s.a] > 1 ? s.a + ' · 第 ' + seq[s.a] + ' 个' : s.a;
+    });
+    c.word = c.word || c.n;
+    c.doneWord = c.doneWord || '已找到';
+    c.btn = c.btn || ['标记找到', '✓ 已找到'];
+    c.unv = c.list.filter(function (s) { return !s.v; }).length;
+    c.st = storeOf(c.store, c.obj);
+    c.st.cats.push(c);
+    CATS.push(c);
+    CAT[c.k] = c;
+  }
+  Object.keys(OLD).forEach(function (k) {
+    var c = OLD[k];
+    c.k = k;
+    c.type = k === 'safe' ? 'safe' : 'old';
+    addCat(c);
+  });
+  (D.moreCats || []).forEach(function (r) {
+    var o = r[4] || {};
+    addCat({ k: r[0], n: r[1], g: GROUP_ZH[r[2]] || 'col', list: (D.more || {})[r[0]] || [],
+      store: 'more_v1', obj: true, type: 'more',
+      doneWord: o.doneWord, btn: o.btn });
+  });
+  Object.keys(SHOP_K).forEach(function (kk) {
+    var list = (D.shops || []).filter(function (s) { return s.k === kk; });
+    addCat({ k: 'shop_' + kk, sk: kk, n: SHOP_K[kk], g: 'shop', list: list, store: 'shops_v1', type: 'shop',
+      doneWord: '已去过', btn: ['标记去过', '✓ 已去过'] });
+  });
+  // 按分组排好
+  CATS.sort(function (a, b) {
+    return GROUPS.indexOf(GROUP_BY[a.g]) - GROUPS.indexOf(GROUP_BY[b.g]);
+  });
+
+  var countyName = {}, countyOrder = {};
+  D.counties.forEach(function (c, i) { countyName[c.id] = c.n; countyOrder[c.id] = i; });
+
+  var st = {
+    county: {}, kind: {}, hideDone: false, onlyV: false, onlyFixed: false, tab: 'home', on: {},
+    cur: null, nav: [], navI: -1
+  };
+  DEFAULT_ON.forEach(function (k) { if (CAT[k]) st.on[k] = 1; });
+  var onCats = [];
+  function syncOn() { onCats = CATS.filter(function (c) { return st.on[c.k]; }); }
+  syncOn();
+
+  function esc(t) {
+    return String(t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  // 图钉 SVG（左栏面板、顶栏、搜索、选中标记用）；地图上的图钉在画布上按同样的外形画
+  var SPECIAL_PIN = 'M24 0l4 4-4 4-4-4z';
+  function pinSvg(c, size, done, special) {
+    var fill = done ? '#6e6c80' : c.c;
+    return '<svg width="' + size + '" height="' + (size * 32 / 28).toFixed(1) + '" viewBox="0 0 28 32"><path d="' + c.body + '" fill="' + fill +
+      '" stroke="rgba(12,10,30,.6)" stroke-width="1.3"/><g transform="translate(4.6 3.6) scale(.78)"><path d="' + silOf(c.k) +
+      '" fill="' + (done ? '#fff' : c.ink) + '" fill-rule="evenodd"' + (done ? ' opacity=".6"' : '') + '/></g>' +
+      (special ? '<path d="' + SPECIAL_PIN + '" fill="#ffd26a" stroke="#241d2e"/>' : '') + '</svg>';
+  }
+  function glyphSvg(c, size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24"><path d="' + silOf(c.k) + '" fill="#fff" fill-rule="evenodd"/></svg>';
+  }
+  function railSvg(k) {
+    return '<svg width="22" height="22" viewBox="0 0 24 24"><path d="' + silOf(k) + '" fill="currentColor" fill-rule="evenodd"/></svg>';
+  }
+
+  // ---------- 容器存储（客户端 9.46+） ----------
+  // 1.0、1.1 的键原样读写：保险箱 opened_v1，旧图层各一个键，店铺房产 shops_v1；新类别合在 more_v1 里按类存
+  var STORAGE_MIN = 9460;
+  var storeOk = null; // null 未知，true 可用，false 不可用
+  var PREF_KEY = 'show_v3';   // 12-03 合包改了默认开的类，换新键，预览期存的旧偏好不带过来
+  // 玩家自己纠正的点位：「类别:点 id」-> [原 ox, 原 oy, 新 ox, 新 oy]，只存在他手机上
+  var FIX_KEY = 'fix_v1', fixes = {}, fixFailed = false;
+  var FIX_T = {
+    btn: '位置不对', tip: '拖地图，把图钉对准实际位置', ok: '放这里', cancel: '取消',
+    saved: '改好了，只存在你自己手机上', code_lbl: '长按复制下面这段，发评论区或私信我们，下版统一改',
+    mine: '这个点你改过位置', reset: '恢复原位', show: '看纠错码', reset_done: '已恢复原位', nosave: '版本太旧存不了，关掉会还原'
+  };
+
+  function readBuildVersion(lo) {
+    var env = lo && lo.miniToolEnv;
+    var v = env && env.buildVersion;
+    if (typeof v !== 'number' && typeof v !== 'string') return null;
+    if (!/^[1-9]\d{6,}$/.test(String(v))) return null;
+    var n = Number(v);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  async function getBuildVersion() {
+    var xhs = window.xhs;
+    var v = readBuildVersion(xhs && xhs.launchOptions);
+    if (v !== null) return v;
+    var mt = xhs && xhs.miniTool;
+    if (!mt || typeof mt.getLaunchOptions !== 'function') return null;
+    try { return readBuildVersion(await mt.getLaunchOptions()); } catch (e) { return null; }
+  }
+  async function storageTool() {
+    var bv = await getBuildVersion();
+    if (bv === null || Math.floor(bv / 1000) < STORAGE_MIN) return null;
+    var mt = window.xhs && window.xhs.miniTool;
+    if (!mt || typeof mt.setStorage !== 'function' || typeof mt.getStorage !== 'function') return null;
+    return mt;
+  }
+  async function loadDone() {
+    var mt = await storageTool();
+    if (!mt) { storeOk = false; return; }
+    storeOk = true;
+    for (var key in STORES) {
+      var S = STORES[key];
+      try {
+        var r = await mt.getStorage({ key: key });
+        var data = r && r.data;
+        if (data === null || data === undefined || data === '') continue;
+        data = JSON.parse(data);
+        S.cats.forEach(function (c) {
+          (S.obj ? data[c.k] || [] : data).forEach(function (id) { if (c.byId[id]) c.done[id] = 1; });
+        });
+      } catch (e) {
+        S.failed = true;
+        toast('进度没读出来，这次勾选先不保存，怕盖掉原来的进度');
+      }
+    }
+    try {
+      var fr = await mt.getStorage({ key: FIX_KEY });
+      var fd = fr && fr.data ? JSON.parse(fr.data) : {};
+      Object.keys(fd).forEach(function (key) {
+        // 存的时候连原坐标一起存：数据更新后编号可能换了点，原坐标对不上就不套，免得把别的点挪走
+        var f = fd[key], c = CAT[key.split(':')[0]], s = c && c.byId[+key.split(':')[1]];
+        if (!s || Math.abs(s.ox - f[0]) > 0.005 || Math.abs(s.oy - f[1]) > 0.005) return;
+        fixes[key] = f;
+        s.ox0 = s.ox; s.oy0 = s.oy; s.ox = f[2]; s.oy = f[3];
+      });
+    } catch (e) { fixFailed = true; }
+    try {
+      var p = await mt.getStorage({ key: PREF_KEY });
+      var pd = p && p.data ? JSON.parse(p.data) : null;
+      if (pd && pd.on && pd.on.some(function (k) { return CAT[k]; })) {   // 上次全关了就还用默认的几类，别一进来是空地图
+        st.on = {};
+        pd.on.forEach(function (k) { if (CAT[k]) st.on[k] = 1; });
+        syncOn();
+      }
+    } catch (e) { /* 读不到就用默认开的几类 */ }
+  }
+  var loading = loadDone();
+  var saving = loading;
+  function saveStore(S) {
+    saving = saving.then(async function () {
+      if (S.failed) { toast('进度没读出来，这次勾选不会保存'); return; }
+      var mt = await storageTool();
+      if (!mt) {
+        storeOk = false;
+        toast('当前客户端没法存进度，关掉后勾选会清空');
+        return;
+      }
+      var data;
+      if (S.obj) {
+        data = {};
+        S.cats.forEach(function (c) { data[c.k] = Object.keys(c.done).map(Number); });
+      } else {
+        data = [];
+        S.cats.forEach(function (c) { data = data.concat(Object.keys(c.done).map(Number)); });
+      }
+      try {
+        var r = await mt.setStorage({ key: S.key, data: JSON.stringify(data) });
+        if (!r || r.errMsg !== 'setStorage:ok') toast('进度没保存成功');
+      } catch (e) { toast('进度没保存成功'); }
+    });
+  }
+  function saveFix() {
+    saving = saving.then(async function () {
+      if (fixFailed) { toast(FIX_T.nosave); return; }   // 读失败时不写，免得盖掉以前改的
+      var mt = await storageTool();
+      if (!mt) { toast(FIX_T.nosave); return; }
+      try {
+        var r = await mt.setStorage({ key: FIX_KEY, data: JSON.stringify(fixes) });
+        if (!r || r.errMsg !== 'setStorage:ok') toast(FIX_T.nosave);
+      } catch (e) { toast(FIX_T.nosave); }
+    });
+  }
+  function savePref() {
+    saving = saving.then(async function () {
+      var mt = await storageTool();
+      if (!mt) return;
+      try { await mt.setStorage({ key: PREF_KEY, data: JSON.stringify({ on: onCats.map(function (c) { return c.k; }) }) }); } catch (e) { /* 只是界面偏好，存不上不提示 */ }
+    });
+  }
+
+  // ---------- 顶部胶囊避让（客户端 9.49+） ----------
+  async function fitTop() {
+    var mt = window.xhs && window.xhs.miniTool;
+    if (!mt || typeof mt.getWindowInfo !== 'function') return;
+    try {
+      var info = await mt.getWindowInfo();
+      var mb = info.menuButtons || {};
+      var vis = function (r) { return r && r.width > 0 && r.height > 0; };
+      var rects = vis(mb.capsule) ? [mb.capsule] : [mb.back, mb.me, mb.share].filter(vis);
+      var top = rects.reduce(function (t, r) { return Math.max(t, r.bottom); }, (info.safeArea && info.safeArea.top) || 0);
+      // 关注提示的箭头指向胶囊里的「…」（胶囊从左往右 1/4 处）；胶囊不可见就指向「我的」按钮中心，都没有就保持默认位置
+      var tip = vis(mb.capsule) ? mb.capsule.left + mb.capsule.width / 4 : vis(mb.me) ? mb.me.left + mb.me.width / 2 : null;
+      if (tip !== null) document.body.style.setProperty('--tip-r', (document.documentElement.clientWidth - tip) + 'px');
+      document.body.style.setProperty('--content-top', top + 'px');
+      if (mapReady && st.tab === 'map') { sizeCanvas(); clampView(); draw(); }
+    } catch (e) { /* 保留安全区默认值 */ }
+  }
+
+  // ---------- 筛选 ----------
+  // 郡和开法都能多选，一个都不勾就是全部；「特殊」单独看有收藏品或线索的保险箱
+  function none(o) { return Object.keys(o).length === 0; }
+  function passCounty(s) { return none(st.county) || !!st.county[s.c]; }
+  function filtering() { return !none(st.county) || !none(st.kind) || st.hideDone || st.onlyV || st.onlyFixed; }
+  function visibleIn(c, s) {
+    var special = st.on.safe && st.kind.special;
+    if (special && (c.k !== 'safe' || !s.special)) return false;
+    if (c.tmp || inFoc(c, s) || (st.cur && st.cur.k === c.k && st.cur.id === s.id)) return true;
+    var safeOk = c.k !== 'safe' || special || none(st.kind) || !!st.kind[s.k];
+    var vehOk = !st.onlyFixed || (c.g !== 'veh' && c.k !== 'randy' && c.k !== 'order') || !s.sr || s.sr === 'fixed';
+    return passCounty(s) && safeOk && (!st.hideDone || !c.done[s.id]) && (!st.onlyV || s.v >= 1) && vehOk;
+  }
+  function sortedOf(c) {
+    return c.list.filter(function (s) { return visibleIn(c, s); }).sort(function (a, b) {
+      return countyOrder[a.c] - countyOrder[b.c] || (c.k === 'safe' ? KIND[a.k].order - KIND[b.k].order : 0) ||
+        a.a.localeCompare(b.a, 'zh') || a.id - b.id;
+    });
+  }
+  function doneCount(c) { return Object.keys(c.done).length; }
+
+  // 整类都核实过的才打勾；点位卡上每个点自己的核实信息不动
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="已核实"><path d="M20 6 9 17l-5-5"/></svg>';
+  function vtag(c) { return c.unv ? '' : CHECK_SVG; }
+  function ptName(c, s) { return s.nm || s.n; }
+  function onChanged() {
+    syncOn();
+    if (st.cur && !st.on[st.cur.k] && !(TMP && st.cur.k === TMP.k)) closeCard();
+    savePref();
+    labels = null;
+    renderChips();
+    renderRail();
+    draw();
+  }
+
+  // ---------- 地图顶栏：开着的类别 ----------
+  function renderChips() {
+    var html = filtering() ? '<button type="button" class="chip flt" id="chipFlt"><span>筛选中</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '';
+    html += onCats.map(function (c) {
+      return '<button type="button" class="chip" data-list="' + c.k + '">' + pinSvg(c, 15) + '<span>' + esc(c.n) + '</span><span class="num">' + c.list.length + '</span></button>';
+    }).join('');
+    html += '<button type="button" class="chip add" id="chipAdd"><span>' + (onCats.length ? '＋ 选类别' : '还没开类别，点这里选') + '</span></button>';
+    $('chips').innerHTML = html;
+  }
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'chipAdd') openPanel(onCats.length ? onCats[0].g : GROUPS[0].g);
+    else if (b.id === 'chipFlt') { st.county = {}; st.kind = {}; st.hideDone = false; st.onlyV = false; st.onlyFixed = false; refresh(); }
+    else openPanel(CAT[b.getAttribute('data-list')].g);
+  });
+
+  // ---------- 地图左栏：照游戏地图的图例，左边一竖排分组，点开拉出这组的小类，点一行就开关 ----------
+  var panelG = null;
+  function renderRail() {
+    $('rail').innerHTML = GROUPS.map(function (G) {
+      var cs = CATS.filter(function (c) { return c.g === G.g; });
+      if (!cs.length) return '';
+      var anyOn = cs.some(function (c) { return st.on[c.k]; });
+      return '<button type="button" class="ri' + (panelG === G.g ? ' on' : '') + '" data-g="' + G.g + '" aria-label="' + G.n + '">' + railSvg(G.ico) +
+        (anyOn ? '<em style="background:' + G.c + '"></em>' : '') + '</button>';
+    }).join('');
+    if (panelG) renderPanel();
+  }
+  function renderPanel() {
+    var G = GROUP_BY[panelG];
+    var cs = CATS.filter(function (c) { return c.g === panelG; });
+    var onN = cs.filter(function (c) { return st.on[c.k]; }).length;
+    $('gpTitle').textContent = G.n;
+    $('gpNum').textContent = '开了 ' + onN + ' / ' + cs.length + ' 类';
+    $('gpAll').firstChild.textContent = onN === cs.length ? '全关' : '全开';   // 这组全开着才是全关，开了一部分时点一下补全
+    $('gpList').innerHTML = cs.map(function (c) {
+      var on = !!st.on[c.k];
+      return '<button type="button" class="gr' + (on ? ' on' : '') + '" data-k="' + c.k + '" aria-pressed="' + on + '">' + pinSvg(c, 22) +
+        '<span class="gn">' + esc(c.n) + vtag(c) + '</span><span class="num">' + c.list.length + '</span><i style="--c:' + c.c + '"></i></button>';
+    }).join('');
+    var COUNTY_IMG = {
+      vd: './assets/home/hero_marina.webp',
+      mr: './assets/home/card_keys.webp',
+      kl: './assets/home/bg_gator.webp',
+      lm: './assets/home/bg_sunset_brg.webp',
+      ln: './assets/home/card_randy.webp'
+    };
+    var KIND_ICO = {
+      code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>',
+      free: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.6"/></svg>',
+      find: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4M12 17.5h.01"/></svg>',
+      special: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 9-9 9-9-9z"/></svg>',
+      hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+      ver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+      fix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>'
+    };
+    var f = '<div class="gf-row">' + D.counties.map(function (co) { return fb('county', co.id, co.n.replace(/郡$/, ''), !!st.county[co.id], COUNTY_IMG[co.id]); }).join('') + '</div>';
+    if (st.on.safe) f += '<div class="gf-row"><span class="gf-l">保险箱</span>' + Object.keys(KIND).map(function (k) { return fb('kind', k, KIND[k].n, !!st.kind[k], null, KIND_ICO[k]); }).join('') + '</div>';
+    var hasVehOn = st.on.car || st.on.rare || st.on.randy || st.on.order;
+    $('gpF').innerHTML = f + '<div class="gf-row">' +
+      fb('hide', '', '只看没拿到', st.hideDone, null, KIND_ICO.hide) +
+      fb('onlyV', '', '只看已核实', st.onlyV, null, KIND_ICO.ver) +
+      (hasVehOn ? fb('onlyFixed', '', '只看固定刷车', st.onlyFixed, null, KIND_ICO.fix) : '') +
+      '</div>';
+  }
+  function fb(f, v, label, on, img, ico) {
+    return '<button type="button" class="gf' + (img ? ' has-img' : '') + (on ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '" aria-pressed="' + on + '">' +
+      (img ? '<img src="' + img + '" alt=""/>' : (ico || '')) + esc(label) + '</button>';
+  }
+  $('gpF').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
+    if (f === 'hide') st.hideDone = !st.hideDone;
+    else if (f === 'onlyV') st.onlyV = !st.onlyV;
+    else if (f === 'onlyFixed') st.onlyFixed = !st.onlyFixed;
+    else if (st[f][v]) delete st[f][v];
+    else {
+      if (f === 'kind') {
+        if (v === 'special') {
+          st.kind = {};
+          clearFoc();
+        } else delete st.kind.special;
+      }
+      st[f][v] = 1;
+    }
+    refresh();
+  });
+  function openPanel(g) {
+    if (st.cur) closeCard();
+    panelG = g;
+    $('gpanel').hidden = false;
+    renderRail();
+    $('gpList').scrollTop = 0;
+  }
+  function closePanel() {
+    if (!panelG) return;
+    panelG = null;
+    $('gpanel').hidden = true;
+    renderRail();
+  }
+  $('rail').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var g = b.getAttribute('data-g');
+    if (panelG === g) closePanel(); else openPanel(g);
+  });
+  $('gpList').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (st.on[k]) delete st.on[k]; else st.on[k] = 1;
+    onChanged();
+  });
+  $('gpAll').addEventListener('click', function () {
+    var cs = CATS.filter(function (c) { return c.g === panelG; });
+    var allOn = cs.every(function (c) { return st.on[c.k]; });
+    cs.forEach(function (c) { if (allOn) delete st.on[c.k]; else st.on[c.k] = 1; });
+    onChanged();
+  });
+  $('gpX').addEventListener('click', closePanel);
+
+  function refresh() {
+    renderChips();
+    if (panelG) renderPanel();
+    draw();
+    if (st.cur && !card.hidden) {
+      var c = CAT[st.cur.k];
+      st.nav = navOf(c);
+      st.navI = navIndex(st.cur.k, st.cur.id);
+      renderCard(0);
+    }
+  }
+
+  function toggleDone(k, id) {
+    var c = CAT[k];
+    if (c.done[id]) delete c.done[id]; else c.done[id] = 1;
+    saveStore(c.st);
+    draw();
+    if (st.cur && st.cur.k === k && st.cur.id === id) renderCard(0);
+    updateHomeStats();
+  }
+
+  var pendingFrame = null;
+  function frameCats(keys) {
+    var pts = [];
+    keys.forEach(function (k) { if (CAT[k]) pts = pts.concat(CAT[k].list); });
+    if (!pts.length) return;
+    if (!mapReady) { pendingFrame = keys.slice(); return; }
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    pts.forEach(function (s) {
+      var x = (s.rx ? s.cx : s.ox) / 100 * W, y = (s.rx ? s.cy : s.oy) / 100 * H, r = s.rx ? s.rx / 100 * W : 0;
+      x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r);
+    });
+    var pad = 60, sc = Math.min((vw - pad) / Math.max(x1 - x0, 1), (vh - pad - 40) / Math.max(y1 - y0, 1));
+    flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(sc, FOCUS_S));
+  }
+  // 地图上只开指定的一类或多类，画面框住它们的全部点
+  function onlyCats(keys) {
+    var valid = keys.filter(function (k) { return !!CAT[k]; });
+    if (!valid.length) { showTab('map'); return; }
+    st.on = {};
+    valid.forEach(function (k) { st.on[k] = 1; });
+    onChanged();
+    closeCard();
+    showTab('map');
+    frameCats(valid);
+  }
+  function onlyCat(k) { onlyCats([k]); }
+
+  // ---------- 攻略 ----------
+  var GUIDES = D.guides || [], gOpen = null;
+  var guideOf = {};   // 「类别」或「类别:点 id」-> 挂在上面的攻略
+  GUIDES.forEach(function (g) {
+    g.go.forEach(function (x) {
+      var key = x.length > 1 ? x[0] + ':' + x[1] : x[0];
+      (guideOf[key] || (guideOf[key] = [])).push(g);
+    });
+  });
+  function guideFor(k, id) { return (guideOf[k + ':' + id] || []).concat(guideOf[k] || []); }
+  function guideGo(g) { return g.go.filter(function (x) { return CAT[x[0]]; }); }
+  function goLabel(x) {
+    var c = CAT[x[0]];
+    return x.length > 1 ? ptName(c, c.byId[x[1]]) : c.n;
+  }
+  // 列表按章分组：第 1 到 4 章在前，「全流程」放最后；组内保持数据里的顺序
+  function guideGroups() {
+    var by = {}, groups = [];
+    GUIDES.forEach(function (g) {
+      if (!by[g.ch]) { by[g.ch] = { ch: g.ch, badge: (g.ch.match(/\d+/) || ['全'])[0], list: [] }; groups.push(by[g.ch]); }
+      by[g.ch].list.push(g);
+    });
+    return groups.sort(function (a, b) { return (/\d/.test(a.badge) ? +a.badge : 99) - (/\d/.test(b.badge) ? +b.badge : 99); });
+  }
+  // 一句一行：按句号、分号断开；一句超过手机上两行（约 40 字）的，在最靠中间的逗号后换行。只换行不改字
+  function gLines(t) {
+    var out = [];
+    t.replace(/([。；！？])/g, '$1\n').split('\n').forEach(function (s) {
+      if (!s) return;
+      if (s.length > 40) {
+        var best = -1;
+        for (var i = s.indexOf('，'); i >= 0; i = s.indexOf('，', i + 1)) if (best < 0 || Math.abs(i - s.length / 2) < Math.abs(best - s.length / 2)) best = i;
+        if (best > 0 && best < s.length - 2) { out.push(s.slice(0, best + 1), s.slice(best + 1)); return; }
+      }
+      out.push(s);
+    });
+    return out.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('');
+  }
+  var CH_IMG = {
+    '1': './assets/home/card_keys.webp',
+    '2': './assets/home/card_randy.webp',
+    '3': './assets/home/hero_marina.webp',
+    '4': './assets/home/bg_night_city.webp',
+    '5': './assets/home/bg_sunset_brg.webp',
+    '全': './assets/home/bg_sunset_car.webp'
+  };
+  function chImg(ch) {
+    var b = (String(ch || '').match(/\d+/) || ['全'])[0];
+    return CH_IMG[b] || CH_IMG['全'];
+  }
+  var G_PIN_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>';
+  function renderGuide() {
+    var box = $('guideBody'), g = GUIDES.filter(function (o) { return o.no === gOpen; })[0];
+    if (!g) {
+      gOpen = null;
+      var grps = guideGroups();
+      box.innerHTML =
+        '<header class="g-hero"><img src="./assets/home/bg_twins.webp" alt="雷奥奈达通关手账"/><div class="g-hero-scrim"></div>' +
+          '<span class="g-hero-tag">WALKTHROUGH · ' + GUIDES.length + ' 篇实测</span>' +
+          '<div class="g-hero-bot"><h2>雷奥奈达通关手账</h2><p>卡关急救 · 防错过 · 赚钱路线 · 多家交叉核对</p></div>' +
+        '</header>' +
+        '<div class="g-jump">' + grps.map(function (grp, i) {
+          return '<button type="button" data-ch="' + i + '"><img src="' + chImg(grp.ch) + '" alt=""/><i></i><b>' + esc(grp.ch) + '</b><span class="num">' + grp.list.length + ' 篇</span></button>';
+        }).join('') + '</div>' +
+        grps.map(function (grp, i) {
+          return '<section class="g-grp" id="gGrp' + i + '"><div class="g-gh"><i>' + esc(grp.badge) + '</i><b>' + esc(grp.ch) + '</b><span class="num">' + grp.list.length + ' 篇</span></div><div class="g-card">' +
+            grp.list.map(function (o, idx) {
+              var hasGo = guideGo(o).length > 0;
+              var noStr = idx < 9 ? '0' + (idx + 1) : String(idx + 1);
+              return '<button type="button" class="g-it" data-g="' + o.no + '"><span class="g-no num">' + noStr + '</span><span class="mid"><b>' + esc(o.t) + '</b></span>' +
+                (hasGo ? '<span class="g-pin">' + G_PIN_SVG + '含点位</span>' : '') + '<span class="ar">' + R_SVG + '</span></button>';
+            }).join('') + '</div></section>';
+        }).join('');
+      return;
+    }
+    var go = guideGo(g);
+    // 前置里写着「说法不一」的，整段挪进「注意」放第一条，不当前置条件；文字原样
+    var shaky = g.need.indexOf('说法不一') >= 0, notes = shaky ? [g.need].concat(g.notes) : g.notes;
+    var gBackLbl = ROUTE.length ? ('返回' + PAGE_N[ROUTE[ROUTE.length - 1].tab]) : '全部攻略';
+    box.innerHTML = '<div class="g-bar"><button type="button" class="g-back" id="gBack">' + BACK_SVG + '<span>' + esc(gBackLbl) + '</span></button><span class="g-bch">' + esc(g.ch) + '</span></div>' +
+      '<div class="g-d"><header class="g-dhero"><img src="' + chImg(g.ch) + '" alt=""/><div class="g-dhero-scrim"></div><span class="g-ch">' + esc(g.ch) + '</span><h2>' + esc(g.t) + '</h2></header>' +
+      (shaky ? '' : '<div class="g-need"><b>前置</b><div>' + gLines(g.need) + '</div></div>') +
+      '<div class="g-h">怎么做</div><ol class="g-steps">' + g.steps.map(function (t, i) { return '<li><i>' + (i + 1) + '</i><div>' + gLines(t) + '</div></li>'; }).join('') + '</ol>' +
+      (notes.length ? '<div class="g-note"><div class="g-nh">注意</div><ul>' + notes.map(function (t) { return '<li>' + gLines(t) + '</li>'; }).join('') + '</ul></div>' : '') +
+      (go.length ? '<div class="g-go">' + go.map(function (x, i) {
+        return '<button type="button" class="sk p" data-go="' + i + '"><span>地图上看' + esc(goLabel(x)) + '</span></button>';
+      }).join('') + '</div>' : '') + '</div>';
+  }
+  function openGuide(no) {
+    gOpen = no;
+    showTab('guide');
+    $('guideView').scrollTop = 0;
+  }
+  $('guideBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'gBack') { if (ROUTE.length) routeBack(); else { gOpen = null; renderGuide(); $('guideView').scrollTop = 0; } return; }
+    if (b.hasAttribute('data-ch')) {
+      var v = $('guideView'), sec = $('gGrp' + b.getAttribute('data-ch'));
+      v.scrollTop += sec.getBoundingClientRect().top - v.getBoundingClientRect().top;
+      return;
+    }
+    if (b.hasAttribute('data-g')) { openGuide(+b.getAttribute('data-g')); return; }
+    if (b.hasAttribute('data-go')) routed(function () {
+      var g = GUIDES.filter(function (o) { return o.no === gOpen; })[0];
+      var x = guideGo(g)[+b.getAttribute('data-go')];
+      if (x.length > 1) {
+        if (!st.on[x[0]]) { st.on[x[0]] = 1; onChanged(); }
+        selectPt(x[0], x[1]);
+      } else onlyCat(x[0]);
+    })();
+  });
+
+  // ---------- 图片：按需加载 + 空闲预取 ----------
+  var loaded = {};   // 文件名 -> true
+  var queue = [];
+  var active = 0;
+  var MAX_PREFETCH = 2;
+  var prefetchStarted = false;
+
+  function markLoaded(name) { loaded[name] = true; }
+
+  function pumpPrefetch() {
+    while (active < MAX_PREFETCH && queue.length) {
+      var name = queue.shift();
+      if (loaded[name]) continue;
+      active++;
+      (function (n) {
+        var img = new Image();
+        img.onload = function () { markLoaded(n); active--; img = null; setTimeout(pumpPrefetch, 60); };
+        img.onerror = function () { active--; img = null; setTimeout(pumpPrefetch, 60); };
+        img.src = MAP_DIR + n;
+      })(name);
+    }
+  }
+  function startPrefetch() {
+    if (prefetchStarted) return;
+    prefetchStarted = true;
+    var seen = {};
+    var names = D.overview.parts.map(function (p) { return p.f; });
+    var all = [];
+    onCats.forEach(function (c) { all = all.concat(c.list); });
+    CATS.forEach(function (c) { if (!st.on[c.k]) all = all.concat(c.list); });
+    all.forEach(function (s) { if (s.img && !seen[s.img]) { seen[s.img] = 1; names.push(s.img); } });
+    D.mid.tiles.forEach(function (t) { names.push(t.f); });
+    queue = names;
+    pumpPrefetch();
+  }
+  function prioritize(name) {
+    var i = queue.indexOf(name);
+    if (i > 0) { queue.splice(i, 1); queue.unshift(name); }
+  }
+
+  // ---------- 地图 ----------
+  // 画在一张视口大小的画布上：每帧只画视野里已经解码好的图，高一层没好就露出下一层，不发灰不闪。
+  // 层次：总览块打底（常驻），放大后叠 2 米一像素的中间层，再叠 1 米一像素的近景
+  var mv = $('mapView'), cv = $('mapCanvas'), ctx = cv.getContext('2d'), card = $('selCard'), mark = $('selMark');
+  var W = D.overview.w, H = D.overview.h, TW = D.overview.tw, TH = D.overview.th;
+  var MAXS = Math.min(D.overview.max || 8, 9.0);  // 4层金字塔：含市区0.5m/px超清
+  var FOCUS_S = 2.6;                 // 跳到一个点、点「放大」时的缩放
+  var MT = D.mid.t;                  // 中间层 3×3 网格世界尺寸
+  var UT = D.uhd ? D.uhd.t : 96.5;   // 市区 0.5m/px 超清网格世界尺寸
+  var AREA_S = 0.32;                 // 放大到这个倍数，郡名换成区域名
+  var AREA_VIEW_S = 0.7;             // 「放大」键没选中点时放到这一级
+  var DOT_MAX = 180;                 // 视野里的点超过这么多就画小圆点，不画图钉
+  var SEA = '#3190ad';
+  var REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var view = { s: 1, x: 0, y: 0, min: 0.1 };
+  var vw = 0, vh = 0, dpr = 1;
+  var mapReady = false, mapLoading = false, needFit = false;
+  var layers = null, labels = null;
+
+  // 按屏幕像素密度动态切层：3x屏上总览达到1:1物理像素(s≈0.35)立刻切中清，中清到1:1(s≈0.75)切1m高清，市区深放大(s≈1.47)自动切0.5m超清
+  function layerMin(i) {
+    var r = dpr || 1;
+    if (i === 0) return 0;
+    if (i === 1) return Math.min(0.45, 1.05 / r);
+    if (i === 2) return Math.min(0.95, 2.25 / r);
+    return Math.min(1.85, 4.40 / r);
+  }
+  function makeLayer(list, min, w, h, fixed) {
+    return { min: min, fixed: !!fixed, items: list.map(function (t) {
+      return { t: t, w: t.w || w, h: t.h || h, img: null, st: 0, at: 0, t0: 0 };
+    }) };
+  }
+  function buildLayers() {
+    layers = [
+      makeLayer(D.overview.parts, 0, 0, 0, true),
+      makeLayer(D.mid.tiles, 0.35, MT, MT),
+      makeLayer(D.tiles, 0.75, TW, TH)
+    ];
+    if (D.uhd && D.uhd.tiles && D.uhd.tiles.length) {
+      layers.push(makeLayer(D.uhd.tiles, 1.45, UT, UT));
+    }
+  }
+  // 区域名和郡名的位置：取开着的各类点的重心（世界坐标＝总览像素），开关变了重算
+  function buildLabels() {
+    var pts = [];
+    onCats.forEach(function (c) { pts = pts.concat(c.list); });
+    if (!pts.length) pts = CAT.safe.list;
+    function group(key, name) {
+      var g = {};
+      pts.forEach(function (s) {
+        var k = s[key], o = g[k] || (g[k] = { n: name(k), x: 0, y: 0, c: 0 });
+        o.x += s.ox / 100 * W; o.y += s.oy / 100 * H; o.c++;
+      });
+      return Object.keys(g).map(function (k) { var o = g[k]; o.x /= o.c; o.y /= o.c; return o; })
+        .sort(function (a, b) { return b.c - a.c; });
+    }
+    labels = { county: group('c', function (k) { return countyName[k]; }), area: group('a', function (k) { return k; }) };
+  }
+
+  function loadItem(h, cb) {
+    var img = new Image();
+    h.img = img; h.st = 1;
+    img.onload = function () {
+      if (h.img !== img) return;
+      var done = function () {
+        if (h.img !== img) return;
+        h.st = 2; h.t0 = Date.now(); markLoaded(h.t.f);
+        if (cb) cb(true);
+        draw();
+      };
+      // 先解码再上画布，画的那一帧不卡
+      if (img.decode) img.decode().then(done, done); else done();
+    };
+    img.onerror = function () {
+      if (h.img !== img) return;
+      h.img = null; h.st = 0; h.at = Date.now() + 3000;
+      if (cb) cb(false);
+      else {
+        toast('高清图没加载出来，3 秒后自动重试');
+        setTimeout(draw, 3100);
+      }
+    };
+    img.src = MAP_DIR + h.t.f;
+  }
+  function unloadItem(h) {
+    if (h.img) h.img.onload = h.img.onerror = null;
+    h.img = null; h.st = 0;
+  }
+
+  // 视野（世界坐标），m 为外扩
+  function viewRect(m) {
+    var x0 = -view.x / view.s, y0 = -view.y / view.s;
+    return { x0: x0 - m, y0: y0 - m, x1: x0 + vw / view.s + m, y1: y0 + vh / view.s + m };
+  }
+  function hit(r, t, w, h) { return !(t.x > r.x1 || t.x + w < r.x0 || t.y > r.y1 || t.y + h < r.y0); }
+
+  // 可视范围附近的块按需加载；离开视野一屏以外、或缩回门槛以下的卸掉，手机内存撑得住
+  function updateTiles() {
+    var now = Date.now(), near = viewRect(60 / view.s);
+    var fw = vw / view.s, fh = vh / view.s, far = { x0: near.x0 - fw, y0: near.y0 - fh, x1: near.x1 + fw, y1: near.y1 + fh };
+    for (var i = 1; i < layers.length; i++) {
+      var L = layers[i], lm = layerMin(i), on = view.s >= lm, keep = view.s >= lm * 0.78;
+      L.items.forEach(function (h) {
+        if (on && hit(near, h.t, h.w, h.h)) {
+          if (!h.st && h.at <= now) loadItem(h);
+        } else if (h.st && (!keep || !hit(far, h.t, h.w, h.h))) unloadItem(h);
+      });
+    }
+  }
+
+  var raf = 0;
+  // 拖动、缩放、飞行中用普通缩放质量，停手后补画一帧高质量：高质量缩小大图很费，低端机会卡
+  var touching = 0, wheelT = 0;
+  function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!mapReady || mv.hidden) return;
+    updateTiles();
+    var now = Date.now(), fading = false, r = viewRect(0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = SEA;
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = touching || wheelT || flyRaf ? 'low' : 'high';
+    layers.forEach(function (L, idx) {
+      if (!L.fixed && view.s < layerMin(idx) * 0.78) return;
+      L.items.forEach(function (h) {
+        if (h.st !== 2 || !hit(r, h.t, h.w, h.h)) return;
+        // 新到的块 150ms 淡入，下层一直垫着，不会露灰
+        var a = L.fixed || REDUCE ? 1 : Math.min(1, (now - h.t0) / 150);
+        if (a < 1) fading = true;
+        ctx.globalAlpha = a;
+        ctx.drawImage(h.img, h.t.x, h.t.y, h.w, h.h);
+      });
+    });
+    ctx.globalAlpha = 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawZones();
+    var vis = visiblePins();
+    drawLabels(vis);   // 地名先画、挪到没图钉的空处；挪不开的就让图钉压在字上，不挡图钉
+    var popping = drawPins(vis);
+    placeMark();
+    syncQuick();
+    if (fading || popping) draw();
+  }
+
+  function toScreen(wx, wy) { return { x: view.x + wx * view.s, y: view.y + wy * view.s }; }
+
+  // 地名：缩小时显示郡名，放大后显示区域名；按点多的优先，挤在一起的跳过。
+  // 不带底，像地图上印的字：白字加深色细描边。每个名字预先描好画成一张小图，每帧只贴图，拖地图不多花力气
+  var FONT = '-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  var LAB_PAD = 4, labSp = {}, labDpr = 0;
+  function labelSprite(n, fs) {
+    if (labDpr !== dpr) { labSp = {}; labDpr = dpr; }
+    var key = fs + n;
+    if (labSp[key]) return labSp[key];
+    var c = document.createElement('canvas'), g = c.getContext('2d');
+    g.font = '700 ' + fs + 'px ' + FONT;
+    var tw = g.measureText(n).width, w = Math.ceil(tw) + LAB_PAD * 2, h = Math.ceil(fs) + LAB_PAD * 2;
+    c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = '700 ' + fs + 'px ' + FONT;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = 3;
+    g.strokeStyle = 'rgba(10,11,30,.85)';
+    g.strokeText(n, w / 2, h / 2 + 0.5);
+    g.fillStyle = '#fff';
+    g.fillText(n, w / 2, h / 2 + 0.5);
+    return (labSp[key] = { c: c, w: w, h: h, tw: tw });
+  }
+  // 候选位置（以字高、字宽为单位的偏移），按离原位的远近排好：原位优先，被图钉占了就往上下左右挪
+  var LAB_OFFS = [];
+  [-1, 0, 1].forEach(function (dx) { for (var dy = -3; dy <= 3; dy++) LAB_OFFS.push([dx, dy]); });
+  LAB_OFFS.sort(function (a, b) { return Math.hypot(a[0] * 1.5, a[1]) - Math.hypot(b[0] * 1.5, b[1]); });
+  function drawLabels(vis) {
+    if (!labels) buildLabels();
+    var big = view.s < AREA_S, list = big ? labels.county : labels.area;
+    var fs = big ? 15 : 12.5, lh = fs + 8;
+    var hx = pinMode ? 10 : 5, up = pinMode ? 26 : 5, dn = pinMode ? 4 : 5;   // 图钉（或圆点）在屏幕上占的框
+    var placed = [];
+    var still = !touching && !wheelT && !flyRaf;   // 手停下来才重新找空处；拖动、缩放、飞行中沿用上次的位置，不每帧扫图钉
+    function pinsUnder(b, cap) {
+      var n = 0;
+      for (var i = 0; i < vis.length; i++) {
+        var p = vis[i][2];
+        if (b.x0 < p.x + hx && b.x1 > p.x - hx && b.y0 < p.y + dn && b.y1 > p.y - up && ++n >= cap) break;
+      }
+      return n;
+    }
+    list.forEach(function (o) {
+      var p = toScreen(o.x, o.y);
+      var y0 = p.y - (big ? 0 : 30);   // 区域名抬到图钉上方
+      var sp = labelSprite(o.n, fs), w = sp.tw, best = null, bn = 1e9;
+      if (p.x + w / 2 + 7 < 0 || p.x - w / 2 - 7 > vw || y0 + lh < 0 || y0 - lh > vh) return;
+      var fresh = still || o.pick === undefined, j0 = fresh ? 0 : o.pick, j1 = fresh ? LAB_OFFS.length : o.pick + 1;
+      for (var j = j0; j < j1 && bn > 0; j++) {
+        var x = p.x + LAB_OFFS[j][0] * (w / 2 + 12), y = y0 + LAB_OFFS[j][1] * lh;
+        var b = { x0: x - w / 2 - 7, x1: x + w / 2 + 7, y0: y - fs / 2 - 4, y1: y + fs / 2 + 4, x: x, y: y };
+        if (b.x1 < 0 || b.x0 > vw || b.y1 < 0 || b.y0 > vh || (j && fresh && (b.x0 < 0 || b.x1 > vw))) continue;   // 挪过的位置要整个在屏内，不切字
+        if (placed.some(function (q) { return b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0; })) continue;
+        var n = fresh ? pinsUnder(b, bn) : 0;
+        if (n < bn) { bn = n; best = b; best.j = j; }
+      }
+      if (!best) return;
+      o.pick = best.j;
+      placed.push(best);
+      ctx.drawImage(sp.c, best.x - sp.w / 2, best.y - sp.h / 2, sp.w, sp.h);
+    });
+  }
+
+  // 图钉每类预先画好一张小图，每帧只贴图；点多时改画小圆点
+  var PIN_W = 22, PK = PIN_W / 28;
+  var sprites = {}, spriteDpr = 0;
+  var hasPath2D = typeof Path2D === 'function';
+  var bodyPath = {}, silPath = {};
+  function pathOf(d) {
+    try { return new Path2D(d); } catch (e) { return null; }
+  }
+  function sprite(c, done, special) {
+    if (spriteDpr !== dpr) { sprites = {}; spriteDpr = dpr; }
+    var key = c.k + (done ? '|d' : '') + (special ? '|s' : '');
+    if (sprites[key]) return sprites[key];
+    var s = document.createElement('canvas'), k = PK * dpr;
+    s.width = Math.ceil(32 * k); s.height = Math.ceil(36 * k);
+    var g = s.getContext('2d');
+    g.setTransform(k, 0, 0, k, 2 * k, 2 * k);
+    if (!bodyPath[c.g]) bodyPath[c.g] = pathOf(c.body);
+    if (!(c.k in silPath)) silPath[c.k] = pathOf(silOf(c.k));
+    g.shadowColor = 'rgba(0,0,0,.45)';
+    g.shadowBlur = 2 * dpr;
+    g.shadowOffsetY = 1 * dpr;
+    g.fillStyle = done ? '#6e6c80' : c.c;
+    g.fill(bodyPath[c.g]);
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(12,10,30,.6)';
+    g.lineWidth = 1.3;
+    g.stroke(bodyPath[c.g]);
+    if (special) g.save();
+    g.translate(4.6, 3.6);
+    g.scale(0.78, 0.78);
+    g.globalAlpha = done ? 0.6 : 1;
+    g.fillStyle = done ? '#fff' : c.ink;
+    if (silPath[c.k]) g.fill(silPath[c.k], 'evenodd');
+    if (special) {
+      g.restore();
+      var badge = pathOf(SPECIAL_PIN);
+      g.fillStyle = '#ffd26a';
+      g.strokeStyle = '#241d2e';
+      g.lineWidth = 1;
+      g.fill(badge);
+      g.stroke(badge);
+    }
+    sprites[key] = s;
+    return s;
+  }
+  // 传说动物这类只知道刷新范围的，图钉底下垫一个半透明圈；选中的那只圈加深
+  function drawZones() {
+    drawCats().forEach(function (c) {
+      c.list.forEach(function (s) {
+        if (!s.rx || !visibleIn(c, s)) return;
+        var p = toScreen(s.cx / 100 * W, s.cy / 100 * H), r = s.rx / 100 * W * view.s;
+        if (p.x + r < 0 || p.x - r > vw || p.y + r < 0 || p.y - r > vh) return;
+        var sel = isSel(c, s);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.globalAlpha = sel ? 0.32 : 0.16;
+        ctx.fillStyle = c.c;
+        ctx.fill();
+        ctx.globalAlpha = sel ? 1 : 0.7;
+        ctx.lineWidth = sel ? 2.4 : 1.5;
+        ctx.strokeStyle = c.c;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+    });
+  }
+  function isSel(c, s) { return st.cur && st.cur.k === c.k && st.cur.id === s.id; }
+  var pinMode = true;
+  // 远景用小圆点时，特殊箱和图鉴正在看的少量点仍画成图钉
+  function fullPin(c, s) { return pinMode || (hasPath2D && (s.special || (inFoc(c, s) && FOC.refs.length <= DOT_MAX))); }
+  function visiblePins() {
+    var vis = [];
+    drawCats().forEach(function (c) {
+      c.list.forEach(function (s) {
+        if (!visibleIn(c, s) || isSel(c, s)) return;
+        var p = toScreen(s.ox / 100 * W, s.oy / 100 * H);
+        if (p.x < -16 || p.x > vw + 16 || p.y < -8 || p.y > vh + 34) return;
+        vis.push([c, s, p]);
+      });
+    });
+    pinMode = hasPath2D && vis.length <= DOT_MAX;
+    return vis;
+  }
+  // 首次开图图钉轻跳：从上到下错开（最多 0.22 秒），每个 0.34 秒，缩放 0.6 → 1.08 → 1，总长不到 0.6 秒。
+  // 只播一次，之后缩放拖动都不再播；播完画布就不再为它重画。减少动态时不播
+  var POP_STAGGER = 220, POP_DUR = 340, popT0 = REDUCE ? -1 : 0;
+  function popScale(e) {
+    if (e <= 0) return 0.6;
+    if (e >= 1) return 1;
+    return e < 0.6 ? 0.6 + 0.48 * Math.sin(e / 0.6 * Math.PI / 2) : 1.08 - 0.08 * (e - 0.6) / 0.4;
+  }
+  function drawPins(vis) {
+    var TAU = Math.PI * 2, popping = false, now = 0;
+    if (popT0 === 0 && vis.length) popT0 = performance.now();
+    if (popT0 > 0) {
+      now = performance.now() - popT0;
+      if (now >= POP_STAGGER + POP_DUR) popT0 = -1;
+      else popping = true;
+    }
+    // 已拿的先画，特殊箱压在普通箱上面
+    // 从图鉴跳过来的那条的点最后画、压在最上面；其余图钉压暗，一眼分得出是这条图鉴的点
+    vis.sort(function (a, b) {
+      return (inFoc(a[0], a[1]) ? 1 : 0) - (inFoc(b[0], b[1]) ? 1 : 0) ||
+        (a[1].special ? 1 : 0) - (b[1].special ? 1 : 0) || (b[0].done[b[1].id] ? 1 : 0) - (a[0].done[a[1].id] ? 1 : 0);
+    });
+    vis.forEach(function (v) {
+      var c = v[0], s = v[1], p = v[2], done = !!c.done[s.id], k = 1, dim = FOC && !inFoc(c, s) ? 0.3 : 1;
+      ctx.globalAlpha = dim;
+      if (popping) {
+        var e = (now - Math.max(0, Math.min(1, p.y / vh)) * POP_STAGGER) / POP_DUR;
+        k = popScale(e);
+        ctx.globalAlpha = Math.max(0, Math.min(1, e * 3)) * dim;
+      }
+      if (fullPin(c, s)) {
+        ctx.drawImage(sprite(c, done, s.special), p.x - 16 * PK * k, p.y - 32.4 * PK * k, 32 * PK * k, 36 * PK * k);   // 以针尖为支点缩放
+      } else {
+        ctx.beginPath(); ctx.arc(p.x, p.y, (done ? 2.6 : 3.8) * k, 0, TAU);
+        ctx.fillStyle = done ? '#8d8b99' : c.c; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(16,17,48,.75)'; ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+    return popping;
+  }
+  // 点图钉：取手指 22px 内最近的一个；图钉模式按图钉身子的中心算
+  function hitPin(p) {
+    var best = null, bd = 22 * 22;
+    drawCats().forEach(function (c) {
+      c.list.forEach(function (s) {
+        if (!visibleIn(c, s)) return;
+        var dy = fullPin(c, s) ? 17.4 * PK : 0;
+        var q = toScreen(s.ox / 100 * W, s.oy / 100 * H), d = Math.pow(q.x - p.x, 2) + Math.pow(q.y - dy - p.y, 2);
+        if (d < bd) { bd = d; best = { k: c.k, id: s.id }; }
+      });
+    });
+    return best;
+  }
+  function curPt() { return st.cur && CAT[st.cur.k] ? CAT[st.cur.k].byId[st.cur.id] : null; }
+  function placeMark() {
+    var s = curPt();
+    if (!s || !mapReady || fixing) { mark.hidden = true; return; }
+    var p = toScreen(s.ox / 100 * W, s.oy / 100 * H);
+    mark.style.transform = mark.style.webkitTransform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+    mark.hidden = false;
+  }
+  var ARC = '<svg width="70" height="70" viewBox="0 0 70 70"><path d="M19 15a26 26 0 0 0 0 40M51 15a26 26 0 0 1 0 40" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" style="filter:drop-shadow(0 0 2px rgba(0,0,0,.6))"/></svg>';
+  function renderMark() {
+    var s = curPt();
+    if (!s) return;
+    var c = CAT[st.cur.k];
+    mark.innerHTML = '<span class="sm-arc">' + ARC + '</span><span class="sm-pin">' + pinSvg(c, 34, !!c.done[s.id], s.special) + '</span><span class="sm-lab">' + esc(ptName(c, s)) + '</span>';
+  }
+
+  function sizeCanvas() {
+    vw = mv.clientWidth; vh = mv.clientHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+    cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+  }
+  function apply() { draw(); }
+  function clampView() {
+    // 四边都留半屏的余量，地图最边上的点也能拖到屏幕中间；卡片开着时底下再多让出卡片那块
+    var sw = W * view.s, sh = H * view.s, cs = cardSpace(), mx = vw / 2, top = vh / 2, bot = cs + (vh - cs) / 2;
+    view.x = sw <= vw ? (vw - sw) / 2 : Math.min(mx, Math.max(vw - sw - mx, view.x));
+    view.y = Math.min(top, Math.max(vh - sh - bot, view.y));
+  }
+  function zoomAt(ns, cx, cy) {
+    stopFly();
+    ns = Math.max(view.min, Math.min(MAXS, ns));
+    view.x = cx - (cx - view.x) * ns / view.s;
+    view.y = cy - (cy - view.y) * ns / view.s;
+    view.s = ns;
+    clampView();
+    apply();
+  }
+  function fitS() { return vw / W; }
+  function fitMap() {
+    sizeCanvas();
+    view.min = Math.min(vw / W, vh / H);
+    view.s = fitS();
+    view.x = 0;
+    view.y = (vh - H * view.s) / 2;
+    clampView();
+    apply();
+  }
+
+  // 底部卡片挡住的那块不算可视区，目标点放在卡片上方的正中
+  function cardSpace() { return st.cur && !card.hidden ? card.offsetHeight + 16 : 0; }
+  function centerPt() { return { x: vw / 2, y: (vh - cardSpace()) / 2 + 20 }; }
+  var flyRaf = 0;
+  function stopFly() { if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = 0; } }
+  function flyTo(px, py, s1) {
+    stopFly();
+    var c = centerPt(), cx = c.x, cy = c.y;
+    s1 = Math.max(view.min, Math.min(MAXS, s1));
+    var s0 = view.s, wx0 = (cx - view.x) / s0, wy0 = (cy - view.y) / s0;
+    var t0 = 0, dur = REDUCE ? 0 : 420;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var k = dur ? Math.min(1, (ts - t0) / dur) : 1;
+      var e = 1 - Math.pow(1 - k, 3);
+      var s = s0 * Math.pow(s1 / s0, e);
+      view.s = s;
+      view.x = cx - (wx0 + (px - wx0) * e) * s;
+      view.y = cy - (wy0 + (py - wy0) * e) * s;
+      clampView();
+      flyRaf = k < 1 ? requestAnimationFrame(step) : 0;
+      frame();
+    }
+    flyRaf = requestAnimationFrame(step);
+  }
+  // 以当前画面中心为基准缩放（带动画）
+  function zoomBy(k) {
+    var c = centerPt();
+    flyTo((c.x - view.x) / view.s, (c.y - view.y) / view.s, view.s * k);
+  }
+  function focusCur() {
+    var s = curPt();
+    if (!s || !mapReady) return;
+    flyTo(s.ox / 100 * W, s.oy / 100 * H, Math.max(view.s, FOCUS_S));
+  }
+  // 一键：全图 ⇄ 放大到选中的点（没选中就放大画面中心到区域一级）
+  function isWide() { return view.s < fitS() * 1.6; }
+  function quickZoom() {
+    if (!mapReady) return;
+    if (!isWide()) { flyTo(W / 2, H / 2, fitS()); return; }
+    var s = curPt();
+    if (s) flyTo(s.ox / 100 * W, s.oy / 100 * H, FOCUS_S);
+    else zoomBy(AREA_VIEW_S / view.s);
+  }
+  function syncQuick() {
+    var b = $('zfit'), t = isWide() ? '放大' : '全图';
+    if (b.textContent !== t) { b.textContent = t; b.setAttribute('aria-label', t === '放大' ? '一键放大' : '一键看全图'); }
+  }
+
+  function loadMap() {
+    if (mapReady || mapLoading) return;
+    mapLoading = true;
+    if (!layers) buildLayers();
+    $('mapState').innerHTML = '地图加载中…';
+    var parts = layers[0].items, left = parts.length, failed = false;
+    parts.forEach(function (h) {
+      prioritize(h.t.f);
+      loadItem(h, function (ok) {
+        if (failed) return;
+        if (!ok) {
+          failed = true; mapLoading = false;
+          parts.forEach(unloadItem);
+          $('mapState').innerHTML = '地图没加载出来<br><button type="button" id="mapRetry">点这里重试</button>';
+          $('mapRetry').addEventListener('click', function () { parts.forEach(function (p) { p.at = 0; }); loadMap(); });
+          return;
+        }
+        if (--left) return;
+        mapReady = true; mapLoading = false;
+        $('mapState').innerHTML = '';
+        if (mv.hidden) { needFit = true; return; }
+        fitMap();
+        if (st.cur) focusCur();
+        else if (pendingFrame) { var pf = pendingFrame; pendingFrame = null; frameCats(pf); }
+      });
+    });
+  }
+
+  // ---------- 选中一个点：地图飞过去，底部出卡片 ----------
+  // 翻页列表每项是 [图层, 点]：平时是这一类筛完排好的全部点，图鉴一条对多个点时可以跨图层
+  function navOf(c) { return sortedOf(c).map(function (o) { return [c.k, o.id]; }); }
+  function navIndex(k, id) {
+    for (var i = 0; i < st.nav.length; i++) if (st.nav[i][0] === k && st.nav[i][1] === id) return i;
+    return -1;
+  }
+  function selectPt(k, id) {
+    var c = CAT[k];
+    if (!c || !c.byId[id]) return;
+    st.nav = FOC && FOC.set[k + ':' + id] && FOC.refs.length > 1 ? FOC.refs.slice() : navOf(c);   // 图鉴那条的点只在这几个点之间翻
+    st.navI = navIndex(k, id);
+    show(k, id, 0);
+  }
+  function show(k, id, dir) {
+    dropFollow();
+    closePanel();
+    if (fixing) exitFix();
+    st.cur = { k: k, id: id };
+    fixShow = null;
+    var s = CAT[k].byId[id];
+    if (s.img) prioritize(s.img);
+    if (st.tab !== 'map') showTab('map');
+    renderCard(dir);
+    placeMark();
+    focusCur();
+  }
+  function step(d) {
+    var n = st.nav.length;
+    if (!n || !st.cur) return;
+    var i = st.navI < 0 ? (d > 0 ? 0 : n - 1) : (st.navI + d + n) % n;
+    st.navI = i;
+    show(st.nav[i][0], st.nav[i][1], d);
+  }
+  function closeCard() {
+    st.cur = null;
+    card.hidden = true;
+    mv.classList.remove('has-card');
+    if (mapReady) { clampView(); draw(); }
+    placeMark();
+  }
+
+  // ---------- 点位纠错：屏幕中间固定一个图钉，拖地图对准真实位置，确认后只存在玩家手机上 ----------
+  var fixing = null, fixShow = null, fixUi = $('fixUi');
+  function fixKey() { return st.cur.k + ':' + st.cur.id; }
+  function f2(v) { return (+v).toFixed(2); }
+  function fixCode(c, s, key) {
+    var f = fixes[key];
+    return 'GTA6纠错｜' + c.n + '·' + ptName(c, s) + '｜' + c.k + '#' + s.id + '｜' + f2(f[0]) + ',' + f2(f[1]) + '→' + f2(f[2]) + ',' + f2(f[3]);
+  }
+  function startFix() {
+    var s = curPt();
+    if (!s || !mapReady) return;
+    var c = CAT[st.cur.k];
+    fixing = { k: st.cur.k, id: st.cur.id };
+    card.hidden = true;
+    mv.classList.remove('has-card');
+    mv.classList.add('fixing');
+    $('fixPin').innerHTML = pinSvg(c, 34, false);
+    fixUi.hidden = false;
+    placeMark();
+    flyTo(s.ox / 100 * W, s.oy / 100 * H, Math.max(view.s, FOCUS_S));
+  }
+  function exitFix() {
+    fixing = null;
+    fixUi.hidden = true;
+    mv.classList.remove('fixing');
+  }
+  function cancelFix() {
+    exitFix();
+    renderCard(0);
+    placeMark();
+    focusCur();
+  }
+  function confirmFix() {
+    var s = curPt();
+    if (!s) { exitFix(); return; }
+    var p = centerPt(), key = fixKey();
+    var nx = Math.round((p.x - view.x) / view.s / W * 10000) / 100, ny = Math.round((p.y - view.y) / view.s / H * 10000) / 100;
+    if (s.ox0 === undefined) { s.ox0 = s.ox; s.oy0 = s.oy; }
+    s.ox = nx; s.oy = ny;
+    fixes[key] = [s.ox0, s.oy0, nx, ny];
+    saveFix();
+    exitFix();
+    fixShow = key;
+    renderCard(0);
+    placeMark();
+    focusCur();   // 卡片弹回来后把点挪到卡片上方
+  }
+  function resetFix() {
+    var s = curPt(), key = fixKey();
+    if (!s || s.ox0 === undefined) return;
+    s.ox = s.ox0; s.oy = s.oy0;
+    delete s.ox0; delete s.oy0;
+    delete fixes[key];
+    fixShow = null;
+    saveFix();
+    toast(FIX_T.reset_done);
+    renderCard(0);
+    placeMark();
+    focusCur();
+  }
+  $('fixNo').addEventListener('click', cancelFix);
+  $('fixOk').addEventListener('click', confirmFix);
+  $('fixTip').textContent = FIX_T.tip;
+  $('fixNo').firstChild.textContent = FIX_T.cancel;
+  $('fixOk').firstChild.textContent = FIX_T.ok;
+
+  var L_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>';
+  var R_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
+  // 规范里统一的返回控件用的图标（Lucide arrow-left、x），颜色跟文字走
+  var BACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+  function stc(label, val, cls) {
+    return '<span class="stc' + (cls ? ' ' + cls : '') + '"><i>' + label + '</i><b>' + val + '</b></span>';
+  }
+  function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'; }
+  function nearestNext(c, s) {
+    if (!c || c.tmp || c.list.length < 2) return null;
+    var best = null, bd = 1e12;
+    for (var i = 0; i < c.list.length; i++) {
+      var p = c.list[i];
+      if (p.id === s.id || c.done[p.id] || !visibleIn(c, p)) continue;
+      var d = Math.hypot((p.ox - s.ox) * 120, (p.oy - s.oy) * 170);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best ? { pt: best, m: Math.max(10, Math.round(bd / 10) * 10) } : null;
+  }
+  function renderCard(dir) {
+    var s = curPt();
+    if (!s) { closeCard(); return; }
+    if (fixing) return;   // 改位置时卡片收着，退出时再画
+    var c = CAT[st.cur.k], title = ptName(c, s), main = '', clue = '', hint = '点位经多源社区交叉核对，有偏差可右下角纠错';
+    if (c.type === 'safe') {
+      if (s.k === 'code') {
+        if (s.p.indexOf('/') >= 0) {
+          var pool = s.p.split('/');
+          main = '<div class="d-lbl">' + (s.codeConflict ? '候选密码' : '随机密码池（每档抽其一）') + '</div><div class="d-pool-grid">' +
+            pool.map(function (cp) { return '<span>' + esc(cp) + '</span>'; }).join('') +
+            '</div>' + (s.codeConflict ? '' : '<p class="d-pool-sub">该点位每档会从上面候选码里随机生成 1 个，依次尝试即可</p>');
+        } else {
+          main = '<div class="d-lbl">密码</div><div class="d-code' + (s.p.length >= 6 ? ' is-long' : '') + '">' + esc(s.p) + '</div>';
+        }
+      } else if (s.k === 'free') main = '<div class="d-lbl">开法</div><div class="d-free">不用密码，直接开</div>';
+      else main = '<div class="d-lbl">开法</div><div class="d-find">暂无已知密码，黏弹炸开或暴力破坏</div>';
+      if (s.contents) main += '<p class="d-contents">箱里有：' + esc(s.contents) + '</p>';
+      if (s.t && !(s.k === 'code' && s.p.indexOf('/') >= 0 && s.t.indexOf('随机密码池') === 0)) clue = (s.k === 'code' ? '<b>线索</b>　' : '') + esc(s.t);
+      hint = '图上是俯视位置，具体楼层与进法看线索';
+    } else if (c.type === 'old') {
+      main = '<div class="d-lbl">' + c.lbl + '</div><div class="d-how">' + esc(s.n || c.how) + '</div>';
+      title = s.n ? s.a + ' ' + c.word : ptName(c, s);
+      clue = (c.tip ? c.tip + (s.t ? ' ' : '') : '') + (s.t ? esc(s.t) : '');
+    } else if (c.type === 'shop') {
+      if (c.sk === 'gun' && s.sub) main = '<div class="d-lbl">类别</div><div class="d-how">' + esc(c.n) + ' · ' + esc(s.sub) + '</div>';
+      if (c.sk === 'garage') clue = s.buy ? '能买。' : '不能买，' + esc(s.t || '') + (s.t ? '。' : '');
+      else if (s.t) clue = esc(s.t);
+    } else if (s.fi) {   // 钓点：能钓的鱼、饵、水域
+      main = '<div class="d-lbl">能钓</div><div class="d-how">' + esc(s.fi) + '</div>';
+      hint = '图钉在钓区中心，附近这片水都能钓';
+    } else if (s.t) {
+      clue = esc(s.t);
+    }
+    // 顶部精准度与刷新规则胶囊条
+    var tags = '';
+    if (s.sr && SR_META[s.sr]) {
+      tags += '<span class="sc-pill sr-' + s.sr + '"><i></i>' + esc(SR_META[s.sr].n) + '</span>';
+    }
+    if (!c.tmp && !s.bt) {
+      if (s.v >= 2) {
+        tags += '<span class="sc-pill v-hi"><i></i>多源核实' + (s.sc >= 2 ? ' ×' + s.sc : '') + (s.sh ? ' · 实图' : '') + '</span>';
+      } else if (s.v === 1) {
+        tags += '<span class="sc-pill v-ok"><i></i>已核实' + (s.sc >= 2 ? ' ×' + s.sc : '') + '</span>';
+      } else {
+        tags += '<span class="sc-pill v-no"><i></i>单源待核</span>';
+        hint = '该点目前仅单源记录，位置可能偏几十米';
+      }
+    }
+    var vCell = '';
+    if (s.bt) vCell = stc('饵', esc(s.bt), s.ub ? 'warn' : '') + stc('水域', esc(s.wa)) + (s.ub ? stc('核实', '饵未核实', 'warn') : '');
+    if (s.rx) {
+      if (!s.sp) vCell += stc('图钉', '圈心');
+      hint = '动物会在圈里走动';
+    }
+    if (c.tmp) {   // 图鉴补的点：把握中、高的不写核实，低的写未核实
+      vCell = s.v ? '' : stc('核实', '未核实', 'warn');
+      hint = c.hint || hint;
+    }
+    if (s.wt) vCell += stc('位置', '在水里');
+    var n = st.nav.length, idx = st.navI >= 0 ? (st.navI + 1) + ' / ' + n : '共 ' + n;
+    var on = !!c.done[s.id];
+    var near = nearestNext(c, s);
+    var nearHtml = near ? '<button type="button" class="sc-near" id="bNear" data-nk="' + c.k + '" data-nid="' + near.pt.id + '">' +
+      '<span class="sc-near-tag">顺路最近</span><span class="sc-near-tx">' + esc(ptName(c, near.pt)) + '</span>' +
+      '<span class="sc-near-d num">约 ' + fmtDist(near.m) + ' →</span></button>' : '';
+    var key = fixKey(), fixBox = '';
+    if (fixes[key]) {
+      fixBox = '<div class="sc-fix"><p class="fx-mine">' + (fixShow === key ? FIX_T.saved : FIX_T.mine) + '</p>' +
+        (fixShow === key ? '<p class="fx-lbl">' + FIX_T.code_lbl + '</p><p class="fx-code">' + esc(fixCode(c, s, key)) + '</p>' : '') +
+        '<div class="fx-act">' + (fixShow === key ? '' : '<button type="button" class="sk o" id="bFixShow"><span>' + FIX_T.show + '</span></button>') +
+        '<button type="button" class="sk o" id="bFixReset"><span>' + FIX_T.reset + '</span></button></div></div>';
+    }
+    var CARD_BG = {
+      veh: './assets/home/bg_sunset_car.webp',
+      wpn: './assets/home/bg_night_city.webp',
+      side: './assets/home/card_randy.webp',
+      stunt: './assets/home/bg_red_racer.webp',
+      story: './assets/home/bg_neon_rose.webp',
+      shop: './assets/home/hero_marina.webp',
+      money: './assets/home/bg_night_city.webp',
+      col: './assets/home/card_keys.webp'
+    };
+    var hbg = c.k === 'legend' ? './assets/home/bg_gator.webp' : (CARD_BG[c.g] || './assets/home/hero_marina.webp');
+    var clueWarn = s.sr === 'rng' || s.sr === 'miss' || s.sr === 'dlc';
+    card.style.setProperty('--c', c.c);
+    card.style.setProperty('--hbg', 'url(' + hbg + ')');
+    card.classList.toggle('is-safe', c.type === 'safe');
+    card.innerHTML =
+      '<div class="hd"><button type="button" class="sc-x" id="scClose">' + X_SVG + '<span>关闭</span></button>' + glyphSvg(c, 18) + '<b>' + esc(c.n) + '</b></div>' +
+      '<div class="sc-n">' + esc(title) + '</div>' +
+      (tags ? '<div class="sc-tags">' + tags + '</div>' : '') +
+      (main ? '<div class="' + (c.type === 'safe' ? 'sc-vault' : 'sc-main') + '">' + main + '</div>' : '') +
+      (clue ? '<p class="d-clue' + (s.t ? ' is-box' : '') + (clueWarn ? ' is-warn' : '') + '">' + clue + '</p>' : '') +
+      guideFor(c.k, s.id).map(function (g) { return '<button type="button" class="d-guide" data-g="' + g.no + '"><i>攻略</i>' + esc(g.t) + ' ›</button>'; }).join('') +
+      ((c.tmp ? c.back : window.TJ && TJ.has(c.k, s)) ? '<button type="button" class="d-guide d-tj" id="bTj">看图鉴 ›</button>' : '') +
+      '<div class="stats">' + stc('区域', esc(s.a)) + vCell + '</div>' + nearHtml + fixBox +
+      '<div class="sc-act">' +
+      '<div class="sc-nav"><button type="button" id="bPrev" aria-label="上一个">' + L_SVG + '</button>' +
+      '<span class="sc-idx num">' + idx + '</span>' +
+      '<button type="button" id="bNext" aria-label="下一个">' + R_SVG + '</button></div>' +
+      (c.tmp ? '' : '<button type="button" class="sk p b-done' + (on ? ' on' : '') + '" id="bDone"><span>' + c.btn[on ? 1 : 0] + '</span></button>' +
+      '<div class="sc-got">' + c.doneWord + ' <b class="num">' + doneCount(c) + '</b> 个</div>') + '</div>' +
+      '<p class="sc-hint">' + (n > 1 ? '左右滑卡片换一个 · ' : '') + hint + (c.tmp ? '' : '<button type="button" class="sc-fixb" id="bFix">' + FIX_T.btn + '</button>') + '</p>';
+    renderMark();
+    card.hidden = false;
+    card.scrollTop = 0;
+    mv.classList.add('has-card');
+    card.classList.remove('in-l', 'in-r');
+    if (dir && !REDUCE) { void card.offsetWidth; card.classList.add(dir > 0 ? 'in-r' : 'in-l'); }
+    mv.style.setProperty('--card-h', card.offsetHeight + 'px');
+  }
+
+  var swiped = false;
+  card.addEventListener('click', function (e) {
+    if (swiped) { swiped = false; return; }
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'bDone') toggleDone(st.cur.k, st.cur.id);
+    else if (b.id === 'bNear') selectPt(b.getAttribute('data-nk'), +b.getAttribute('data-nid'));
+    else if (b.id === 'bPrev') step(-1);
+    else if (b.id === 'bNext') step(1);
+    else if (b.id === 'scClose') closeCard();
+    else if (b.id === 'bTj') routed(function () { if (CAT[st.cur.k].tmp) CAT[st.cur.k].back(); else TJ.open(st.cur.k, curPt()); })();
+    else if (b.id === 'bFix') startFix();
+    else if (b.id === 'bFixReset') resetFix();
+    else if (b.id === 'bFixShow') { fixShow = fixKey(); renderCard(0); }
+    else if (b.hasAttribute('data-g')) routed(openGuide)(+b.getAttribute('data-g'));
+  });
+  // 卡片左右滑换上一个、下一个
+  (function () {
+    var pid = null, x0 = 0, y0 = 0, dx = 0, drag = false;
+    card.addEventListener('pointerdown', function (e) {
+      if (pid !== null) return;
+      pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; drag = false;
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== pid) return;
+      dx = e.clientX - x0;
+      var dy = e.clientY - y0;
+      if (!drag && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        drag = true;
+        if (card.setPointerCapture) { try { card.setPointerCapture(pid); } catch (er) { /* 忽略 */ } }
+      }
+      if (drag) {
+        card.style.transform = 'translateX(' + dx + 'px)';
+        card.style.opacity = 1 - Math.min(0.5, Math.abs(dx) / 400);
+      }
+    });
+    function end(e) {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      card.style.transform = '';
+      card.style.opacity = '';
+      if (drag) {
+        swiped = true;
+        setTimeout(function () { swiped = false; }, 350);
+        if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1);
+      }
+      drag = false;
+    }
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  })();
+  (function () {
+    var y0 = null, x0 = 0;
+    card.addEventListener('touchstart', function (e) { y0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; }, { passive: true });
+    card.addEventListener('touchend', function (e) {
+      if (y0 === null) return;
+      var t = e.changedTouches[0], dy = t.clientY - y0;
+      if (dy > 80 && dy > Math.abs(t.clientX - x0) * 1.5) closeCard();
+      y0 = null;
+    }, { passive: true });
+  })();
+  document.addEventListener('keydown', function (e) {
+    if (st.tab !== 'map' || !st.cur) return;
+    if (fixing) { if (e.key === 'Escape') cancelFix(); return; }
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'Escape') closeCard();
+  });
+
+  // 地图手势：拖动、双指缩放、双击放大、点图钉
+  (function () {
+    var pts = {}, startDist = 0, startS = 1, moved = 0, lastTap = 0, lastTapAt = null, startMid = null, startWorld = null;
+    function count() { return Object.keys(pts).length; }
+    function two() { var k = Object.keys(pts); return [pts[k[0]], pts[k[1]]]; }
+    function dist(a, b) { return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)); }
+    function local(e) { var r = mv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function ui(e) { return e.target.closest('.map-ui,.sel-card,.state,.rail,.gpanel,.fix-bar'); }
+
+    mv.addEventListener('pointerdown', function (e) {
+      if (!mapReady || ui(e)) return;
+      closePanel();   // 点地图就收起左栏面板，跟游戏一样
+      stopFly();
+      pts[e.pointerId] = local(e);
+      if (mv.setPointerCapture) { try { mv.setPointerCapture(e.pointerId); } catch (er) { /* 忽略 */ } }
+      touching = count();
+      if (count() === 1) moved = 0;
+      if (count() === 2) {
+        var p = two(); startDist = dist(p[0], p[1]); startS = view.s; moved = 99;
+        startMid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+        startWorld = { x: (startMid.x - view.x) / view.s, y: (startMid.y - view.y) / view.s };
+      }
+    });
+    mv.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var p = local(e), prev = pts[e.pointerId];
+      pts[e.pointerId] = p;
+      if (count() === 1) {
+        view.x += p.x - prev.x; view.y += p.y - prev.y;
+        moved += Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y);
+        clampView(); apply();
+      } else if (count() === 2) {
+        var q = two(), d = dist(q[0], q[1]);
+        if (startDist > 0) {
+          var ns = Math.max(view.min, Math.min(MAXS, startS * d / startDist));
+          view.s = ns;
+          view.x = (q[0].x + q[1].x) / 2 - startWorld.x * ns;
+          view.y = (q[0].y + q[1].y) / 2 - startWorld.y * ns;
+          clampView(); apply();
+        }
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      var p = pts[e.pointerId];
+      delete pts[e.pointerId];
+      touching = count();
+      if (!touching) draw();
+      if (count() === 0 && moved < 8 && e.type !== 'pointercancel') {
+        var pin = fixing ? null : hitPin(p);   // 改位置时点别的图钉、点空白都不换卡，双击放大照常
+        if (pin) { selectPt(pin.k, pin.id); lastTap = 0; return; }
+        var now = Date.now();
+        if (now - lastTap < 300 && lastTapAt && Math.abs(p.x - lastTapAt.x) + Math.abs(p.y - lastTapAt.y) < 40) { zoomAt(view.s * 2, p.x, p.y); lastTap = 0; }
+        else {   // 点空白处收起点位卡；紧跟着再点一下照样双击放大
+          if (st.cur && !fixing) closeCard();
+          lastTap = now; lastTapAt = p;
+        }
+      }
+      if (count() === 1) { startDist = 0; }
+    }
+    mv.addEventListener('pointerup', up);
+    mv.addEventListener('pointercancel', up);
+    mv.addEventListener('wheel', function (e) {
+      if (!mapReady || ui(e)) return;
+      e.preventDefault();
+      var p = local(e);
+      clearTimeout(wheelT);
+      wheelT = setTimeout(function () { wheelT = 0; draw(); }, 160);
+      zoomAt(view.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), p.x, p.y);
+    }, { passive: false });
+    $('zfit').addEventListener('click', quickZoom);
+    $('zloc').addEventListener('click', function () {
+      if (!mapReady) return;
+      if (st.cur) focusCur();
+      else flyTo(W / 2, H / 2, fitS());
+    });
+  })();
+  mv.style.touchAction = 'none';
+
+  // ---------- 搜索 ----------
+  // 搜类别、点位名、区域；简中、英文原名、拼音首字母都能命中，少字、错一两个字也能搜到。
+  // 搜索层整个盖在页面上，输入框贴着键盘，键盘起落只动这一层，地图和清单不动
+  var srch = $('srch'), sIn = $('sIn'), sRes = $('sRes'), sEmpty = $('sEmpty'), sList = $('sList'), sOpenNow = false, sIdx = null, sTimer = 0;
+  var PY = {};
+  (function () {
+    var h = (D.py || ['', ''])[0], l = (D.py || ['', ''])[1];
+    for (var i = 0; i < h.length; i++) PY[h[i]] = l[i];
+  })();
+  var PUNCT = /[\s·・'’‘"“”.,，。:：;；!！?？\-—_/\\()（）《》【】#&+|~]+/g;
+  // 全角转半角、转小写、去掉空格和标点
+  function norm(t) {
+    return String(t || '').replace(/[！-～]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
+    }).toLowerCase().replace(PUNCT, '');
+  }
+  // 汉字换拼音首字母，字母数字照留：佩嘉西风暴 → pjxfb
+  function initials(t) {
+    var out = '';
+    for (var i = 0; i < t.length; i++) out += PY[t[i]] || (/[a-z0-9]/.test(t[i]) ? t[i] : '');
+    return out;
+  }
+  var ALIAS = [];
+  Object.keys(D.alias || {}).forEach(function (k) {   // 右边可以是几个词，各换一遍
+    [].concat(D.alias[k]).forEach(function (v) { ALIAS.push([norm(k), norm(v)]); });
+  });
+  ALIAS.sort(function (a, b) { return b[0].length - a[0].length; });
+
+  function buildSearch() {
+    var items = [], areas = {};
+    CATS.forEach(function (c) {
+      items.push({ t: 'cat', c: c, zh: norm(c.n), en: norm((D.catEn || {})[c.k]), py: initials(norm(c.n)), label: c.n, len: c.n.length });
+      c.list.forEach(function (s) {
+        var name = ptName(c, s), zh = norm(s.n || '');
+        items.push({ t: 'pt', c: c, s: s, zh: zh, en: norm(s.e), py: initials(zh), label: name, len: name.length });
+        var a = areas[s.a] || (areas[s.a] = { x: 0, y: 0, n: 0, cn: {} });
+        a.x += s.ox; a.y += s.oy; a.n++;
+        a.cn[s.c] = (a.cn[s.c] || 0) + 1;
+      });
+    });
+    Object.keys(areas).forEach(function (k) {
+      var a = areas[k], zh = norm(k);
+      var cty = Object.keys(a.cn).sort(function (p, q) { return a.cn[q] - a.cn[p]; })[0];
+      items.push({ t: 'area', a: k, ox: a.x / a.n, oy: a.y / a.n, cty: cty, zh: zh, en: norm((D.areaEn || {})[k]), py: initials(zh), label: k, len: k.length });
+    });
+    GUIDES.forEach(function (g) {
+      // 标题加上搜索别名（玩家常搜的叫法），显示只用标题
+      var zh = norm(g.t + (g.kw || []).join(''));
+      items.push({ t: 'guide', g: g, zh: zh, en: '', py: initials(zh), label: g.t, len: g.t.length });
+    });
+    // 图鉴条目：图鉴给原文，这里统一归一化、算拼音首字母
+    if (window.TJ) TJ.searchItems().forEach(function (o) {
+      var zh = norm(o.zh || o.label);
+      items.push({ t: 'tj', o: o, cat: !!o.cat, zh: zh, en: norm(o.en || ''), py: initials(zh), kw: (o.kw || []).map(norm), label: o.label, len: o.label.length });
+    });
+    return items;
+  }
+  // 名字里找一段和查询词最像的，返回最少要改几个字（允许从名字任意位置开始）
+  function nearDist(s, q) {
+    var prev = new Array(s.length + 1), cur = new Array(s.length + 1), i, j;
+    for (j = 0; j <= s.length; j++) prev[j] = 0;
+    for (i = 1; i <= q.length; i++) {
+      cur[0] = i;
+      for (j = 1; j <= s.length; j++) {
+        var sub = prev[j - 1] + (q[i - 1] === s[j - 1] ? 0 : 1);
+        cur[j] = Math.min(sub, prev[j] + 1, cur[j - 1] + 1);
+      }
+      var t = prev; prev = cur; cur = t;
+    }
+    return Math.min.apply(null, prev);
+  }
+  function scoreText(s, q) {
+    if (!s) return 0;
+    var at = s.indexOf(q);
+    if (at === 0) return s.length === q.length ? 100 : 90;
+    if (at > 0) return 80;
+    if (q.length < 2) return 0;
+    var han = /[一-鿿]/.test(q);
+    if (han && /[a-z]/.test(q)) return 0;   // 汉字夹字母（多半拼音没上屏，比如「保sh」）只认整段命中，不猜，免得配出一堆不相干的
+    if (han) {   // 中文按顺序都出现、中间少了几个字也算；英文这样配太乱，不做
+      var j = 0;
+      for (var k = 0; k < s.length && j < q.length; k++) if (s[k] === q[j]) j++;
+      if (j === q.length && s.length <= q.length * 2 + 2) return 60;
+    }
+    // 错字：中文三个字起容一个、六个字起容两个；英文五个字母起容一个、八个起容两个。再短的不猜，太容易乱配
+    var lim = han ? (q.length >= 6 ? 2 : q.length >= 3 ? 1 : 0) : (q.length >= 8 ? 2 : q.length >= 5 ? 1 : 0);
+    if (lim && nearDist(s, q) <= lim) return 45;
+    return 0;
+  }
+  // 图鉴条目的隐藏别名（现实原型、俗称）只认整段包含，分数压在名字命中之下；跟图鉴页同一套
+  function scoreKw(kw, q) {
+    var best = 0;
+    for (var i = 0; i < kw.length; i++) {
+      var at = kw[i].indexOf(q);
+      if (at === 0) best = Math.max(best, kw[i].length === q.length ? 78 : 72);
+      else if (at > 0 && q.length >= 2) best = Math.max(best, 65);
+    }
+    return best;
+  }
+  function scoreItem(it, q) {
+    var best = Math.max(scoreText(it.zh, q), scoreText(it.en, q), it.kw && it.kw.length ? scoreKw(it.kw, q) : 0);
+    if (/^[a-z]+$/.test(q) && it.py) {   // 拼音首字母只认开头和整段包含，不猜错字
+      var at = it.py.indexOf(q);
+      if (at === 0) best = Math.max(best, it.py.length === q.length ? 85 : 70);
+      else if (at > 0 && q.length >= 2) best = Math.max(best, 55);
+    }
+    return best;
+  }
+  function runSearch(raw) {
+    var q = norm(raw);
+    if (!q) return null;
+    if (!sIdx) sIdx = buildSearch();
+    // 搜的正好是某个类别的名字：只给那一行类别，不列一长串点位
+    var exact = sIdx.filter(function (it) { return (it.t === 'cat' || it.cat) && it.zh === q; });
+    if (exact.length) {
+      var one = [[100, exact[0]]], none = [];
+      return { cat: exact[0].t === 'cat' ? one : none, tj: exact[0].t === 'tj' ? one : none, area: none, guide: none, pt: none, ptAll: 0 };
+    }
+    var qs = [[q, 0]];
+    ALIAS.forEach(function (a) {   // 口语叫法换成正式叫法再搜一遍，分数略低于原词
+      if (a[0] && q.indexOf(a[0]) >= 0) qs.push([q.replace(a[0], a[1]), 1]);
+    });
+    var hit = { cat: [], area: [], pt: [], guide: [], tj: [] };
+    sIdx.forEach(function (it) {
+      var sc = 0;
+      qs.forEach(function (p) { var v = scoreItem(it, p[0]); if (v) sc = Math.max(sc, v - p[1]); });
+      if (sc) hit[it.t].push([sc - it.len * 0.01, it]);
+    });
+    Object.keys(hit).forEach(function (k) { hit[k].sort(function (a, b) { return b[0] - a[0]; }); });
+    return { cat: hit.cat.slice(0, 6), area: hit.area.slice(0, 6), guide: hit.guide.slice(0, 4), tj: hit.tj.slice(0, 20), pt: hit.pt.slice(0, 50), ptAll: hit.pt.length };
+  }
+  var GUIDE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff8c3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10l4 4v13H5z"/><path d="M8.5 11h7M8.5 15h7"/></svg>';
+  var TJ_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#e8256b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5.5"/><circle cx="15.5" cy="9" r="1.5"/></svg>';
+  var AREA_SVG = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 0 1 0-5.6z" fill="#0e9aa7"/></svg>';
+  function sRow(i, icon, name, sub, right) {
+    return '<button type="button" class="s-row" data-i="' + i + '"><span class="s-ic">' + icon + '</span>' +
+      '<span class="s-tx"><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      (right ? '<span class="s-r num">' + right + '</span>' : '') + '</button>';
+  }
+  var sShown = [];
+  // 结果从上往下排：最像的一组紧贴顶部搜索栏，键盘弹出时整页完全静止不跳动
+  function hasHit(r) { return !!(r && (r.cat.length || r.area.length || r.guide.length || r.tj.length || r.pt.length)); }
+  function renderSearch(given) {
+    var r = given || runSearch(sIn.value), html = '';
+    $('sX').hidden = !sIn.value;
+    sShown = [];
+    if (!r) {
+      sEmpty.hidden = false;
+      sList.hidden = true;
+      sList.innerHTML = '';
+      sRes.scrollTop = 0;
+      return;
+    }
+    function add(it, row) { html += row(sShown.length); sShown.push(it); }
+    var groups = {
+      cat: function () {
+        html += '<div class="s-h">类别</div>';
+        r.cat.forEach(function (h) {
+          var c = h[1].c;
+          add(h[1], function (i) { return sRow(i, pinSvg(c, 20), c.n, GROUP_BY[c.g].n, c.list.length + ' 个'); });
+        });
+      },
+      area: function () {
+        html += '<div class="s-h">区域</div>';
+        r.area.forEach(function (h) {
+          var it = h[1];
+          add(it, function (i) { return sRow(i, AREA_SVG, it.a, (countyName[it.cty] || '') + ' · 地图飞过去', ''); });
+        });
+      },
+      guide: function () {
+        html += '<div class="s-h">攻略</div>';
+        r.guide.forEach(function (h) {
+          var g = h[1].g;
+          add(h[1], function (i) { return sRow(i, GUIDE_SVG, g.t, g.ch + ' · 看攻略', ''); });
+        });
+      },
+      tj: function () {
+        html += '<div class="s-h">图鉴</div>';
+        r.tj.forEach(function (h) {
+          var o = h[1].o;
+          add(h[1], function (i) { return sRow(i, TJ_SVG, o.label, o.sub || '', ''); });
+        });
+      },
+      pt: function () {
+        html += '<div class="s-h">点位' + (r.ptAll > r.pt.length ? '（先列最像的 ' + r.pt.length + ' 个，共 ' + r.ptAll + ' 个）' : '') + '</div>';
+        r.pt.forEach(function (h) {
+          var it = h[1], c = it.c;
+          add(it, function (i) { return sRow(i, pinSvg(c, 20, !!c.done[it.s.id]), it.label, (it.s.nm ? '' : it.s.a + ' · ') + c.n, ''); });
+        });
+      }
+    };
+    // 哪一组最像就排最上面、紧贴顶部搜索框；分数一样时类别优先
+    ['cat', 'area', 'guide', 'tj', 'pt'].filter(function (g) { return r[g].length; })
+      .sort(function (a, b) { return Math.round(r[b][0][0]) - Math.round(r[a][0][0]); })
+      .forEach(function (g) { groups[g](); });
+    if (!sShown.length) html = '<p class="s-tip">没搜到，换个叫法试试<br>中文、英文、拼音首字母都能搜</p>';
+    sEmpty.hidden = true;
+    sList.hidden = false;
+    sList.innerHTML = html;
+    sRes.scrollTop = 0;
+  }
+  // 顶部搜索栏锁定不动：键盘弹起只补结果区底部留白，不改搜索层 top/height，彻底杜绝闪屏和跳动
+  var fitRaf = 0, fitLast = -1;
+  function fitSearchNow() {
+    fitRaf = 0;
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    var kb = Math.max(0, Math.round(window.innerHeight - h));
+    if (kb < 120) kb = 0;
+    if (kb === fitLast) return;
+    fitLast = kb;
+    sRes.style.paddingBottom = kb ? (kb + 20) + 'px' : '';
+  }
+  function fitSearch() {
+    if (!fitRaf) fitRaf = requestAnimationFrame(fitSearchNow);
+  }
+  function openSearch() {
+    clearTimeout(sTimer); clearTimeout(sWait);
+    sOpenNow = true;
+    fitLast = -1;
+    sRes.style.paddingBottom = '';
+    renderSearch();
+    srch.hidden = false;
+    sRes.scrollTop = 0;
+    sIn.focus();
+    dropFollow();
+  }
+  function closeSearch() {
+    clearTimeout(sTimer); clearTimeout(sWait);
+    sOpenNow = false;
+    sIn.blur();
+    sIn.value = '';
+    $('sX').hidden = true;
+    sEmpty.hidden = false;
+    sList.hidden = true;
+    sList.innerHTML = '';
+    sRes.style.paddingBottom = '';
+    srch.hidden = true;
+    if (window.scrollY) window.scrollTo(0, 0);
+    setTimeout(onResize, 350);   // 键盘收起后按真实大小补一次地图尺寸
+  }
+  // 防闪：安卓中文键盘拼音没上屏时字母已经进了框（「大g」「粉色大g」），而且不发组字事件，靠组字事件判断不了。
+  // 规则跟图鉴页搜索同一套：搜得到马上换；搜不到且末尾是字母（多半拼音没上屏）就留着上一次的结果；
+  // 别的搜不到、框里暂时变空，都等手停稳约 0.4 秒再切，不让「没搜到」和空白提示一闪一闪
+  var sWait = 0, PINYIN_TAIL = /[a-z]\s*$/i;
+  function queueSearch() {
+    clearTimeout(sTimer); clearTimeout(sWait);
+    $('sX').hidden = !sIn.value;
+    sTimer = setTimeout(function () {
+      var v = sIn.value, r = runSearch(v);
+      if (hasHit(r)) { renderSearch(r); return; }
+      if (r && PINYIN_TAIL.test(v) && sShown.length) return;
+      sWait = setTimeout(function () { renderSearch(); }, 310);
+    }, 90);
+  }
+  sIn.addEventListener('compositionend', queueSearch);
+  sIn.addEventListener('input', queueSearch);
+  sIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') sIn.blur(); });
+  $('sX').addEventListener('click', function () {
+    clearTimeout(sTimer); clearTimeout(sWait);
+    sIn.value = '';
+    renderSearch();
+    sIn.focus();
+  });
+  $('sBack').addEventListener('click', closeSearch);
+  sRes.addEventListener('click', function (e) {
+    var hr = e.target.closest('[data-hr]');
+    if (hr) {
+      closeSearch();
+      dropRoute();
+      if (window.TJ) TJ.openCat('cloth', hr.getAttribute('data-hr'));
+      return;
+    }
+    var hq = e.target.closest('[data-hq]');
+    if (hq) {
+      sIn.value = hq.getAttribute('data-hq');
+      renderSearch();
+      sIn.blur();
+      return;
+    }
+    var b = e.target.closest('.s-row');
+    if (!b) return;
+    var it = sShown[+b.getAttribute('data-i')];
+    if (!it) return;
+    routed(searchGo)(it);
+  });
+  function searchGo(it) {
+    closeSearch();
+    if (it.t === 'cat') { ensureOn(it.c.k); showTab('map'); openPanel(it.c.g); return; }
+    if (it.t === 'guide') { openGuide(it.g.no); return; }
+    if (it.t === 'tj') { it.o.open(); return; }
+    if (it.t === 'pt') {
+      if (!st.on[it.c.k]) { st.on[it.c.k] = 1; onChanged(); }
+      selectPt(it.c.k, it.s.id);
+      return;
+    }
+    closeCard();
+    showTab('map');
+    if (mapReady) flyTo(it.ox / 100 * W, it.oy / 100 * H, Math.max(view.s, AREA_VIEW_S));
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () { if (sOpenNow) fitSearch(); });
+  }
+  sRes.addEventListener('touchmove', function () { if (document.activeElement === sIn) sIn.blur(); }, { passive: true });
+  $('sOpen').addEventListener('click', openSearch);
+
+  // ---------- 切页 ----------
+  var TABS = { home: 'tabHome', map: 'tabMap', tj: 'tabTj', guide: 'tabGuide' };
+  // 关注提示只在首开首页出现一次：切走或开搜索后摘掉，不存本地，下次打开还会出
+  function dropFollow() {
+    var fo = $('follow');
+    if (!fo) return;
+    fo.parentNode.removeChild(fo);
+  }
+  function showTab(t) {
+    var was = st.tab;
+    if (fixing && t !== 'map') cancelFix();   // 改到一半切走就当取消
+    st.tab = t;
+    if (t !== 'home') dropFollow();
+    if (was === 'tj' && t !== 'tj' && window.TJ) TJ.hide();
+    var app = $('app');
+    app.classList.toggle('mode-home', t === 'home');
+    app.classList.toggle('mode-map', t === 'map');
+    app.classList.toggle('mode-tj', t === 'tj');
+    app.classList.toggle('mode-guide', t === 'guide');
+    Object.keys(TABS).forEach(function (k) { $(TABS[k]).classList.toggle('on', k === t); });
+    $('homeView').hidden = t !== 'home';
+    $('guideView').hidden = t !== 'guide';
+    $('tjView').hidden = t !== 'tj';
+    mv.hidden = t !== 'map';
+    if (t === 'home') updateHomeStats();
+    if (t === 'guide') renderGuide();
+    if (t === 'tj' && window.TJ) TJ.show();
+    if (t !== 'map') closePanel();
+    if (t === 'map') {
+      renderChips();
+      renderRail();
+      if (st.cur && !card.hidden) mv.style.setProperty('--card-h', card.offsetHeight + 'px');
+      if (!mapReady) loadMap();
+      else if (needFit) { needFit = false; fitMap(); if (st.cur) focusCur(); else if (pendingFrame) { var pf = pendingFrame; pendingFrame = null; frameCats(pf); } }
+      else { sizeCanvas(); clampView(); frame(); }
+    }
+  }
+  // 自己点底栏切页算重新开始，来路清空
+  $('tabHome').addEventListener('click', function () { dropRoute(); if (st.tab === 'home') $('homeView').scrollTop = 0; else showTab('home'); });
+  $('tabMap').addEventListener('click', function () { dropRoute(); showTab('map'); });
+  // 再点一次已选中的图鉴格回到图鉴列表顶层，跟攻略格一样
+  $('tabTj').addEventListener('click', function () { dropRoute(); if (st.tab === 'tj' && window.TJ) TJ.home(); else showTab('tj'); });
+  $('tabGuide').addEventListener('click', function () { dropRoute(); if (st.tab === 'guide') gOpen = null; showTab('guide'); });
+  function onResize() {
+    if (!mapReady || st.tab !== 'map' || sOpenNow) return;   // 搜索层开着时键盘起落不动地图
+    sizeCanvas(); view.min = Math.min(vw / W, vh / H); view.s = Math.max(view.s, view.min); clampView(); frame();
+  }
+  window.addEventListener('resize', onResize);
+
+  // ---------- 给图鉴用的入口（合包接口约定：side-session-notes 里的「GTA6合包_地图图鉴接口约定_1203.md」） ----------
+  function ensureOn(k) { if (!st.on[k]) { st.on[k] = 1; onChanged(); } }
+  // 一条图鉴对多个点（同一辆车好几个刷车点，可能跨图层）：全部点亮，第一个出卡，翻页只在这几个点之间翻，镜头框住全部
+  function showMany(refs, n) {
+    clearFoc();
+    refs = refs.filter(function (r) { return CAT[r[0]] && CAT[r[0]].byId[r[1]]; });
+    if (!refs.length) return;
+    if (n) setFoc(n, refs);
+    refs.forEach(function (r) { ensureOn(r[0]); });
+    var k = refs[0][0];
+    if (refs.length === 1) { selectPt(k, refs[0][1]); return; }
+    st.nav = refs.map(function (r) { return [r[0], r[1]]; });
+    st.navI = 0;
+    dropFollow();
+    if (fixing) exitFix();
+    fixShow = null;
+    st.cur = { k: k, id: refs[0][1] };
+    if (st.tab !== 'map') showTab('map');
+    renderCard(0);
+    placeMark();
+    frameAll(refs.map(function (r) { return CAT[r[0]].byId[r[1]]; }));
+  }
+  // 镜头框住这几个点（带圈的连圈一起框）
+  function frameAll(pts) {
+    if (!mapReady) return;   // 地图还在加载：加载完会对准第一个点
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    pts.forEach(function (s) {
+      var x = s.ox / 100 * W, y = s.oy / 100 * H, r = s.rx ? s.rx / 100 * W : 0;
+      x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r);
+    });
+    var pad = 80, sc = Math.min((vw - pad) / Math.max(x1 - x0, 1), (vh - cardSpace() - pad) / Math.max(y1 - y0, 1));
+    flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(sc, FOCUS_S));
+  }
+
+  // ---------- 图鉴临时图层：图鉴里不在地图数据里的点（车的刷车点、枪的拾取点、动物的出没区域） ----------
+  // 只登记在 CAT 里给卡片和翻页用，不进类别清单、不进存储；跟着下面的「正在看」一起清
+  var TMP = null;
+  var TMP_KIND = { car: ['car', 'veh'], gun: ['gun', 'wpn'], ani: ['legend', CAT.legend ? CAT.legend.g : 'col'] };
+  function drawCats() { return TMP ? onCats.concat([TMP]) : onCats; }
+  function clearTmp() {
+    if (!TMP) return;
+    if (st.cur && st.cur.k === TMP.k) closeCard();
+    delete CAT[TMP.k];
+    TMP = null;
+    if (mapReady) draw();
+  }
+  // spec：{ kind: car|gun|ani, n: 条目名, lbl: 卡片顶上的类别名, hint, v: 把握不低,
+  //         pts: [[横, 纵, 区域名, 在水里], …]（总览图百分比）, zones: [[区域名, 圈心横, 圈心纵, 半径], …], back: 回图鉴 }
+  // 有 pts 就画点，没有才画区域圈
+  function showSpots(spec) {
+    var kd = TMP_KIND[spec.kind];
+    if (!kd) return;
+    clearFoc();
+    if (st.cur) closeCard();
+    var k = 'tj_' + spec.kind, G = GROUP_BY[kd[1]];
+    SIL[k] = SIL[kd[0]];
+    var list = (spec.pts && spec.pts.length ? spec.pts.map(function (p, i) {
+      return { id: i, ox: p[0], oy: p[1], a: p[2], wt: p[3] ? 1 : 0 };
+    }) : (spec.zones || []).map(function (z, i) {
+      return { id: i, ox: z[1], oy: z[2], a: z[0], cx: z[1], cy: z[2], rx: z[3], sp: 1 };
+    }));
+    if (!list.length) return;
+    if (fixing) exitFix();
+    fixShow = null;
+    var byId = {};
+    list.forEach(function (s) {
+      s.n = spec.n; s.v = spec.v ? 1 : 0;
+      if (spec.sr) s.sr = spec.sr;
+      if (spec.tip) s.t = spec.tip;
+      byId[s.id] = s;
+    });
+    TMP = { k: k, tmp: true, n: spec.lbl, g: G.g, c: G.c, body: G.body || PIN_BODY, ink: G.ink || '#fff',
+      list: list, byId: byId, done: {}, btn: ['', ''], doneWord: '', hint: spec.hint, back: spec.back };
+    CAT[k] = TMP;
+    st.nav = list.map(function (s) { return [k, s.id]; });
+    setFoc(spec.n, st.nav.slice());
+    st.navI = 0;
+    dropFollow();
+    closePanel();
+    st.cur = { k: k, id: 0 };
+    if (st.tab !== 'map') showTab('map');
+    renderCard(0);
+    placeMark();
+    frameAll(list);
+    draw();
+  }
+  // ---------- 正在看：从图鉴跳过来的那条，点一直亮着、其余压暗；关卡片不清，点顶上小条的 ✕、再跳一条、按返回回图鉴才清 ----------
+  var FOC = null, focBar = $('focBar');
+  function inFoc(c, s) { return !!(FOC && FOC.set[c.k + ':' + s.id]); }
+  function setFoc(n, refs) {
+    FOC = { refs: refs, set: {} };
+    refs.forEach(function (r) { FOC.set[r[0] + ':' + r[1]] = 1; });
+    focBar.querySelector('b').textContent = n;
+    focBar.hidden = false;
+  }
+  function clearFoc() {
+    if (!FOC) return;
+    FOC = null;
+    focBar.hidden = true;
+    clearTmp();
+    if (mapReady) draw();
+  }
+  $('focX').addEventListener('click', clearFoc);
+  // ---------- 来路：地图、图鉴、攻略之间每跳一次记一层，返回退一层回到原来的画面（镜头、选中的点和卡片、详情、滚动位置） ----------
+  // 跨页的跳转都包一层 routed；自己点底栏切页清空。返回浮钮、系统返回都走 routeBack
+  var ROUTE = [], navBack = $('navBack'), PAGE_N = { home: '首页', map: '地图', tj: '图鉴', guide: '攻略' };
+  function snapPage() {
+    var s = { tab: st.tab };
+    if (st.tab === 'home') {
+      s.hy = $('homeView').scrollTop;
+    } else if (st.tab === 'map') {
+      s.v = { x: view.x, y: view.y, s: view.s };
+      s.cur = st.cur && !card.hidden ? { k: st.cur.k, id: st.cur.id } : null;
+      s.nav = st.nav; s.navI = st.navI;
+      s.foc = FOC; s.focN = focBar.querySelector('b').textContent; s.tmp = TMP;
+    } else if (st.tab === 'tj') s.tj = window.TJ && TJ.snap ? TJ.snap() : null;
+    else s.g = { open: gOpen, y: $('guideView').scrollTop };
+    return s;
+  }
+  function routed(fn) {
+    return function () {
+      var s = snapPage(), r = fn.apply(this, arguments);
+      if (st.tab !== s.tab) { ROUTE.push(s); syncBack(); }
+      return r;
+    };
+  }
+  function dropRoute() { ROUTE.length = 0; syncBack(); }
+  function restoreMap(s) {
+    stopFly();
+    clearFoc();
+    if (s.tmp) { TMP = s.tmp; CAT[TMP.k] = TMP; }
+    if (s.foc) setFoc(s.focN, s.foc.refs);
+    st.nav = s.nav; st.navI = s.navI;
+    if (s.cur && CAT[s.cur.k] && CAT[s.cur.k].byId[s.cur.id]) { st.cur = s.cur; renderCard(0); } else closeCard();
+    placeMark();
+    if (mapReady) { view.s = s.v.s; view.x = s.v.x; view.y = s.v.y; clampView(); frame(); }
+  }
+  function routeBack() {
+    var s = ROUTE.pop();
+    if (!s) return;
+    if (st.tab === 'map') clearFoc();   // 离开地图回别处：正在看和临时点一起清（回的要是地图，下面按记下的重画）
+    if (s.tab === 'home') { showTab('home'); $('homeView').scrollTop = s.hy || 0; }
+    else if (s.tab === 'map') { showTab('map'); restoreMap(s); }
+    else if (s.tab === 'tj') { showTab('tj'); if (window.TJ && TJ.restore) TJ.restore(s.tj); }
+    else { gOpen = s.g.open; showTab('guide'); $('guideView').scrollTop = s.g.y; }
+    syncBack();
+  }
+  // 浮钮写回哪一页；图鉴详情和攻略详情改走顶部吸顶返回栏，不再在左下角遮挡卡片和数值
+  function syncBack() {
+    var top = ROUTE[ROUTE.length - 1];
+    var inTjDet = st.tab === 'tj' && window.TJ && TJ.canBack && TJ.canBack();
+    var inGuideDet = st.tab === 'guide' && gOpen != null;
+    if (inGuideDet) {
+      var gb = $('gBack');
+      if (gb) gb.lastChild.textContent = top ? ('返回' + PAGE_N[top.tab]) : '全部攻略';
+    }
+    if (window.TJ && TJ.syncBack) TJ.syncBack();
+    var showFloat = !!top && st.tab === 'map';
+    $('app').classList.toggle('routed', showFloat);
+    navBack.hidden = !showFloat;
+    if (!showFloat) return;
+    navBack.lastChild.textContent = '返回' + PAGE_N[top.tab];
+    var b = $('navWrap').offsetHeight + 16;
+    if (st.tab === 'map' && st.cur && !card.hidden) b += card.offsetHeight + 16;
+    navBack.style.bottom = b + 'px';
+  }
+  navBack.addEventListener('click', routeBack);
+  window.GTA_MAP = {
+    show: routed(function (k, id, n) { showMany([[k, id]], n); }),   // n：图鉴条目名，给了才挂「正在看」
+    showMany: routed(showMany),
+    showSpots: routed(showSpots),         // 图鉴里不在地图数据里的点：临时画出来，跟「正在看」一起清
+    tab: showTab,                 // 图鉴切底栏用，选中和镜头保持不动
+    storage: storageTool,         // 返回 Promise
+    isDone: function (k, id) { return !!(CAT[k] && CAT[k].done[id]); },
+    hasRoute: function () { return ROUTE.length > 0; },
+    backLabel: function () { return ROUTE.length ? ('返回' + PAGE_N[ROUTE[ROUTE.length - 1].tab]) : ''; },
+    back: routeBack
+  };
+
+  // ---------- 系统返回手势：先收搜索、面板、改位置这些临时层，再按来路退一页，来路空了才在当前页里退一层 ----------
+  // 有能退的（临时层、来路、点位卡、攻略正文、图鉴详情和大图）时压一条历史记录；
+  // 系统返回触发 popstate 就退最上面一层。层全退完把这条记录收回，再按返回交给容器
+  var histOn = false, histSkip = 0;
+  function topLayer() {
+    if (sOpenNow) return closeSearch;
+    if (st.tab === 'map' && panelG) return closePanel;
+    if (st.tab === 'map' && fixing) return cancelFix;
+    if (ROUTE.length) return routeBack;
+    if (st.tab === 'map') {
+      if (st.cur && !card.hidden) return closeCard;
+      if (FOC) return function () { clearFoc(); showTab('tj'); };
+    }
+    if (st.tab === 'tj' && window.TJ && TJ.canBack()) return TJ.back;
+    if (st.tab === 'guide' && gOpen != null) return function () { gOpen = null; renderGuide(); $('guideView').scrollTop = 0; };
+    return null;
+  }
+  function syncHist() {
+    if (!window.history || !history.pushState) return;
+    var has = !!topLayer();
+    if (has && !histOn) {
+      try { history.pushState({ gta: 1 }, ''); histOn = true; } catch (e) { histOn = false; }
+    } else if (!has && histOn) {
+      histOn = false;
+      histSkip++;
+      history.back();
+    }
+  }
+  window.addEventListener('popstate', function () {
+    if (histSkip) { histSkip--; syncHist(); return; }   // 自己收回记录引起的，不退层
+    histOn = false;
+    var back = topLayer();
+    if (back) back();
+    syncHist();
+  });
+  // 层的开关都由点击、抬手、按键引起：这些事件处理完后对一次账
+  ['click', 'pointerup', 'touchend', 'keyup'].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(function () { syncHist(); syncBack(); }, 0); }, true);
+  });
+
+  // ---------- 首页：门面中枢（实数统计、动态探索进度、精选座驾抽换、高频直达、热门攻略） ----------
+  var hmTotalPts = 0, spotPool = [], spotIdx = 0;
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function updateHomeStats() {
+    var totalDone = 0;
+    CATS.forEach(function (c) { totalDone += doneCount(c); });
+    var tp = $('hmTotalProg');
+    if (tp) tp.innerHTML = '<i></i>已探索 <b>' + fmtNum(totalDone) + '</b> / ' + fmtNum(hmTotalPts);
+    var sp = $('hmSafeProg');
+    if (sp && CAT.safe) {
+      var nCode = CAT.safe.list.filter(function (s) { return s.k === 'code'; }).length;
+      var nFree = CAT.safe.list.filter(function (s) { return s.k === 'free'; }).length;
+      var nFind = CAT.safe.list.length - nCode - nFree;
+      sp.textContent = '已开 ' + doneCount(CAT.safe) + '/' + CAT.safe.list.length + ' · ' + nCode + ' 码 · ' + nFree + ' 免密 · ' + nFind + ' 待找';
+    }
+  }
+  function spotSegs(v) {
+    var h = '';
+    for (var i = 0; i < 10; i++) {
+      var f = Math.max(0, Math.min(1, v - i));
+      h += '<i>' + (f > 0 ? '<b style="width:' + Math.round(f * 100) + '%"></b>' : '') + '</i>';
+    }
+    return h;
+  }
+  function renderSpotlight() {
+    var box = $('hmSpot');
+    if (!box || !spotPool.length || !window.TJ) return;
+    var it = spotPool[spotIdx];
+    var spd = it.sv && it.sv.speed != null ? it.sv.speed : 0;
+    var acc = it.sv && it.sv.accel != null ? it.sv.accel : null;
+    var hdl = it.sv && it.sv.handle != null ? it.sv.handle : null;
+    var topKmh = '';
+    if (it.sp) {
+      for (var si = 0; si < it.sp.length; si++) {
+        if (it.sp[si][0] === '极速') { topKmh = it.sp[si][1]; break; }
+      }
+    }
+    var loc = it.w ? it.w.split(/[、，,]/)[0] : '雷奥奈达';
+    var hasSpot = !!(it.m || it.p);
+    var srInfo = it.sr && SR_META[it.sr] ? SR_META[it.sr] : null;
+    var badgeTxt = srInfo ? srInfo.n : '稀有定制款';
+    var badgeCls = srInfo ? ' sr-' + it.sr : '';
+    var locSuffix = srInfo ? '' : (hasSpot ? ' · 刷车点' : '');
+    var specs = '';
+    if (acc != null || hdl != null || topKmh) {
+      specs = '<div class="hm-specs">' +
+        (acc != null ? '<div class="hm-spec"><small>加速评分</small><b class="num">' + acc + ' / 10</b></div>' : '') +
+        (hdl != null ? '<div class="hm-spec"><small>操控评分</small><b class="num">' + hdl + ' / 10</b></div>' : '') +
+        (topKmh ? '<div class="hm-spec"><small>表显极速</small><b class="num">' + esc(topKmh) + '</b></div>' : '') +
+      '</div>';
+    }
+    box.innerHTML =
+      '<button type="button" class="hm-smedia" data-sp="det">' +
+        '<span class="hm-spic" style="' + TJ.picStyle(it) + '"></span>' +
+        '<span class="hm-sbadge' + badgeCls + '">' + esc(badgeTxt) + '</span>' +
+        '<span class="hm-sloc">' + esc(loc) + locSuffix + '</span>' +
+      '</button>' +
+      '<div class="hm-sbody">' +
+        '<div class="hm-shead">' +
+          '<button type="button" class="hm-stit" data-sp="det"><b>' + esc(it.n) + '</b><span class="hm-sen">' + esc(it.e || '') + '</span></button>' +
+          '<button type="button" class="hm-sgo" data-sp="' + (hasSpot ? 'map' : 'det') + '">' + (hasSpot ? '看点位 →' : '查看档案 →') + '</button>' +
+        '</div>' +
+        '<div class="hm-sbar"><span class="hm-slbl">极速</span><div class="hm-segs">' + spotSegs(spd) + '</div><span class="hm-sval num">' + spd + '</span></div>' +
+        specs +
+      '</div>';
+  }
+  function initHome() {
+    hmTotalPts = 0;
+    var verPts = 0;
+    CATS.forEach(function (c) {
+      hmTotalPts += c.list.length;
+      c.list.forEach(function (s) { if (s.v >= 1) verPts++; });
+    });
+    var vt = $('hmVerifyTag');
+    if (vt && hmTotalPts) vt.textContent = 'OFFLINE · ' + Math.round(verPts / hmTotalPts * 100) + '% 多源核实';
+    var tjC = window.TJ && TJ.counts ? TJ.counts() : { total: 2113, car: 549, gun: 179, ani: 236, cloth: 994, hair: 155 };
+    $('hmHeroSub').textContent = CATS.length + ' 类图层 · ' + fmtNum(tjC.total) + ' 图鉴 · ' + GUIDES.length + ' 篇攻略';
+    if (CAT.safe) $('hmSafeCnt').textContent = CAT.safe.list.length + ' 个';
+    if (CAT.randy) $('hmRandyCnt').textContent = CAT.randy.list.length + ' 辆';
+    if (CAT.mural && CAT.egg) $('hmEggCnt').textContent = CAT.mural.list.length + ' 壁画 · ' + CAT.egg.list.length + ' 彩蛋';
+    $('hmAllTj').textContent = '共 ' + fmtNum(tjC.total) + ' 条 · 全部 ›';
+    $('hmTjCar').textContent = tjC.car + ' 辆 · 极速排行';
+    $('hmTjGun').textContent = tjC.gun + ' 把 · 伤害与店址';
+    $('hmTjAni').textContent = tjC.ani + ' 种';
+    $('hmTjCloth').textContent = tjC.cloth + ' 件';
+    $('hmTjHair').textContent = tjC.hair + ' 款';
+    $('hmAllGuide').textContent = '全部 ' + GUIDES.length + ' 篇 ›';
+
+    if (window.TJ && TJ.pickThumb) {
+      var tGun = TJ.pickThumb('gun', 'duke');
+      if (tGun) $('hmGunPic').setAttribute('style', TJ.picStyle(tGun));
+      var tAni = TJ.pickThumb('ani', 'panther');
+      if (tAni) $('hmAniPic').setAttribute('style', TJ.picStyle(tAni));
+      var tCloth = TJ.pickThumb('cloth', 'jacket');
+      if (tCloth) $('hmClothPic').setAttribute('style', TJ.picStyle(tCloth));
+      var tHair = TJ.pickThumb('hair', '');
+      if (tHair) $('hmHairPic').setAttribute('style', TJ.picStyle(tHair));
+    }
+
+    if (window.TJ && TJ.spotlightPool) {
+      spotPool = TJ.spotlightPool().slice(0, 48);
+      spotIdx = 0;
+      renderSpotlight();
+    }
+
+    // 热门攻略：从真实数据里挑 4 篇最高频卡关题
+    var hotNos = [1, 4, 9, 51];
+    var hots = hotNos.map(function (no) { return GUIDES.filter(function (g) { return g.no === no; })[0]; }).filter(Boolean);
+    if (hots.length < 4) hots = GUIDES.slice(0, 4);
+    $('hmHotGuides').innerHTML = hots.map(function (g) {
+      var chShort = g.ch.replace(/\s+/g, '');
+      return '<button type="button" class="hm-grow" data-hm-g="' + g.no + '">' +
+        '<span class="hm-gthumb"><img src="' + chImg(g.ch) + '" alt=""/><span>' + esc(chShort) + '</span></span>' +
+        '<span class="hm-gt">' + esc(g.t) + '</span>' +
+        '<span class="hm-gar">' + R_SVG + '</span></button>';
+    }).join('');
+
+    $('hmSearch').addEventListener('click', openSearch);
+    $('hmHeroMap').addEventListener('click', function () { dropRoute(); showTab('map'); });
+    $('hmAllTj').addEventListener('click', function () { dropRoute(); showTab('tj'); });
+    $('hmAllGuide').addEventListener('click', function () { dropRoute(); gOpen = null; showTab('guide'); });
+    $('hmShuffle').addEventListener('click', function () {
+      if (spotPool.length < 2) return;
+      var next = spotIdx;
+      while (next === spotIdx) next = Math.floor(Math.random() * spotPool.length);
+      spotIdx = next;
+      renderSpotlight();
+    });
+    $('hmSpot').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sp]');
+      if (!b || !spotPool.length || !window.TJ) return;
+      var it = spotPool[spotIdx];
+      if (b.getAttribute('data-sp') === 'map' && (it.m || it.p)) TJ.goMap(it);
+      else routed(function () { TJ.openItem(it); })();
+    });
+    $('homeView').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hm-cats]');
+      if (b) { routed(onlyCats)(b.getAttribute('data-hm-cats').split(',')); return; }
+      var t = e.target.closest('[data-hm-tj]');
+      if (t) { dropRoute(); if (window.TJ) TJ.openCat(t.getAttribute('data-hm-tj'), t.getAttribute('data-hm-role')); return; }
+      var g = e.target.closest('[data-hm-g]');
+      if (g) { routed(openGuide)(+g.getAttribute('data-hm-g')); return; }
+    });
+    updateHomeStats();
+  }
+
+  // ---------- 启动 ----------
+  initHome();
+  showTab('home');
+  fitTop().then(function () {
+    // 位置定下来再显示提示、画箭头；只画这一次，播完摘掉动画类，切页回来不重播
+    var fo = $('follow');
+    if (!fo) return;
+    var arrow = fo.querySelector('path');
+    fo.classList.add('ready');
+    arrow.classList.add('draw');
+    arrow.addEventListener('animationend', function () { arrow.classList.remove('draw'); });
+  });
+  loading.then(function () {
+    labels = null;
+    updateHomeStats();
+    if (st.tab !== 'home') showTab(st.tab);
+    if (st.cur) renderCard(0);
+  });
+  setTimeout(startPrefetch, 1500);
+})();
