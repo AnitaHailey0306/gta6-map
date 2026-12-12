@@ -550,7 +550,8 @@ html.android .nav{background:#ffffff}
 .sbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mapView.has-card .sbar{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-2) var(--ease),visibility 0s linear var(--dur-2)}
 #app.routed #mapView:not(.has-card) .sbar{left:130px;padding:0 12px}
-@media (max-width:359px){#app.routed #mapView:not(.has-card) .sbar{left:122px;padding:0 10px}}
+#app.routed.is-plat #mapView:not(.has-card) .sbar{left:156px;padding:0 10px}
+@media (max-width:359px){#app.routed #mapView:not(.has-card) .sbar{left:122px;padding:0 10px}#app.routed.is-plat #mapView:not(.has-card) .sbar{left:146px;padding:0 8px}}
 @media (prefers-reduced-motion:reduce){#mapView .sbar,#mapView.has-card .sbar{transition:none}}
 
 .srch{position:fixed;left:0;right:0;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;background:var(--bg)}

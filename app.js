@@ -734,7 +734,7 @@
     var go = guideGo(g);
     // 前置里写着「说法不一」的，整段挪进「注意」放第一条，不当前置条件；文字原样
     var shaky = g.need.indexOf('说法不一') >= 0, notes = shaky ? [g.need].concat(g.notes) : g.notes;
-    var gBackLbl = ROUTE.length ? ('返回' + PAGE_N[ROUTE[ROUTE.length - 1].tab]) : '全部攻略';
+    var gBackLbl = ROUTE.length ? ('返回' + routeLabel(ROUTE[ROUTE.length - 1])) : '全部攻略';
     box.innerHTML = '<div class="g-bar"><button type="button" class="g-back" id="gBack">' + BACK_SVG + '<span>' + esc(gBackLbl) + '</span></button><span class="g-bch">' + esc(g.ch) + '</span></div>' +
       '<div class="g-d"><header class="g-dhero"><img src="' + chImg(g.ch) + '" alt=""/><div class="g-dhero-scrim"></div><span class="g-ch">' + esc(g.ch) + '</span><h2>' + esc(g.t) + '</h2></header>' +
       (shaky ? '' : '<div class="g-need"><b>前置</b><div>' + gLines(g.need) + '</div></div>') +
@@ -2181,6 +2181,7 @@
   // ---------- 来路：地图、图鉴、攻略之间每跳一次记一层，返回退一层回到原来的画面（镜头、选中的点和卡片、详情、滚动位置） ----------
   // 跨页的跳转都包一层 routed；自己点底栏切页清空。返回浮钮、系统返回都走 routeBack
   var ROUTE = [], navBack = $('navBack'), PAGE_N = { home: '首页', map: '地图', tj: '图鉴', guide: '攻略' };
+  function routeLabel(s) { return s.plat ? '白金清单' : PAGE_N[s.tab]; }
   function snapPage() {
     var s = { tab: st.tab };
     if (st.tab === 'home') {
@@ -2192,12 +2193,13 @@
       s.foc = FOC; s.focN = focBar.querySelector('b').textContent; s.tmp = TMP;
     } else if (st.tab === 'tj') s.tj = window.TJ && TJ.snap ? TJ.snap() : null;
     else s.g = { open: gOpen, y: $('guideView').scrollTop };
+    if (platOpen) s.plat = { mode: platMode, y: $('plBody').scrollTop };
     return s;
   }
   function routed(fn) {
     return function () {
       var s = snapPage(), r = fn.apply(this, arguments);
-      if (st.tab !== s.tab) { ROUTE.push(s); syncBack(); }
+      if (st.tab !== s.tab || (s.plat && !platOpen)) { ROUTE.push(s); syncBack(); }
       return r;
     };
   }
@@ -2220,6 +2222,10 @@
     else if (s.tab === 'map') { showTab('map'); restoreMap(s); }
     else if (s.tab === 'tj') { showTab('tj'); if (window.TJ && TJ.restore) TJ.restore(s.tj); }
     else { gOpen = s.g.open; showTab('guide'); $('guideView').scrollTop = s.g.y; }
+    if (s.plat) {
+      openPlat(s.plat.mode);
+      $('plBody').scrollTop = s.plat.y || 0;
+    }
     syncBack();
   }
   // 浮钮写回哪一页；图鉴详情和攻略详情改走顶部吸顶返回栏，不再在左下角遮挡卡片和数值
@@ -2229,14 +2235,15 @@
     var inGuideDet = st.tab === 'guide' && gOpen != null;
     if (inGuideDet) {
       var gb = $('gBack');
-      if (gb) gb.lastChild.textContent = top ? ('返回' + PAGE_N[top.tab]) : '全部攻略';
+      if (gb) gb.lastChild.textContent = top ? ('返回' + routeLabel(top)) : '全部攻略';
     }
     if (window.TJ && TJ.syncBack) TJ.syncBack();
     var showFloat = !!top && st.tab === 'map';
     $('app').classList.toggle('routed', showFloat);
+    $('app').classList.toggle('is-plat', showFloat && !!top.plat);
     navBack.hidden = !showFloat;
     if (!showFloat) return;
-    navBack.lastChild.textContent = '返回' + PAGE_N[top.tab];
+    navBack.lastChild.textContent = '返回' + routeLabel(top);
     var b = $('navWrap').offsetHeight + 16;
     if (st.tab === 'map' && st.cur && !card.hidden) b += card.offsetHeight + 16;
     navBack.style.bottom = b + 'px';
@@ -2250,7 +2257,7 @@
     storage: storageTool,         // 返回 Promise
     isDone: function (k, id) { return !!(CAT[k] && CAT[k].done[id]); },
     hasRoute: function () { return ROUTE.length > 0; },
-    backLabel: function () { return ROUTE.length ? ('返回' + PAGE_N[ROUTE[ROUTE.length - 1].tab]) : ''; },
+    backLabel: function () { return ROUTE.length ? ('返回' + routeLabel(ROUTE[ROUTE.length - 1])) : ''; },
     back: routeBack
   };
 
@@ -2495,8 +2502,7 @@
       updateHomeStats();
     } else if (b.hasAttribute('data-pl-go')) {
       var ks = b.getAttribute('data-pl-go').split(',');
-      closePlat();
-      routed(onlyCats)(ks);
+      routed(function () { closePlat(); onlyCats(ks); })();
     } else if (b.id === 'plCopy') {
       copyText($('plOut').value, '已复制进度存档码，可粘贴到备忘录保存');
     } else if (b.id === 'plMerge') {
