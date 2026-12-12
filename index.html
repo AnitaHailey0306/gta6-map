@@ -139,8 +139,8 @@ html.android .top,html.android .nav{-webkit-backdrop-filter:none;backdrop-filter
   background:linear-gradient(155deg,#241d2e 0%,#151221 100%);box-shadow:inset 0 0 0 1px rgba(255,182,72,.38),0 8px 20px rgba(24,20,31,.16)}
 .hm-safe::after{content:"";position:absolute;right:-24px;top:-24px;width:96px;height:96px;border-radius:50%;border:10px solid rgba(255,182,72,.12);box-shadow:inset 0 0 0 3px rgba(255,182,72,.08);pointer-events:none}
 .hm-safe-top{display:flex;align-items:center;justify-content:space-between}
-.hm-spill{padding:2px 7px;border-radius:5px;font-size:10px;font-weight:var(--fw-b);color:#151221;background:linear-gradient(90deg,#ffd26a,#ff9a3d)}
-.hm-scnt{font-size:12px;font-weight:var(--fw-b);color:#ffd26a}
+.hm-spill{flex:none;white-space:nowrap;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:var(--fw-b);color:#151221;background:linear-gradient(90deg,#ffd26a,#ff9a3d)}
+.hm-scnt{white-space:nowrap;font-size:11.5px;font-weight:var(--fw-b);color:#ffd26a}
 .hm-codes{display:flex;margin:8px -2.5px}
 .hm-codes span{flex:1;margin:0 2.5px;padding:7px 0;text-align:center;border-radius:8px;font-family:var(--mono);font-size:13.5px;font-weight:var(--fw-b);letter-spacing:.04em;
   color:#ffd26a;background:rgba(255,182,72,.12);box-shadow:inset 0 0 0 1px rgba(255,182,72,.28)}
@@ -158,6 +158,27 @@ html.android .top,html.android .nav{-webkit-backdrop-filter:none;backdrop-filter
 .hm-mtag.teal{background:rgba(14,154,167,.92)}
 .hm-mtx b{font-size:13.5px;font-weight:var(--fw-b);color:#fff;line-height:1.15}
 .hm-mtx small{font-size:10.5px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 1.5.0 高频收集四宫格 + 100% 白金进度入口卡 */
+.hm-q4{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px;margin-top:10px}
+.hm-qt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:68px;padding:8px 4px;text-align:center;border-radius:14px;
+  background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),var(--hl);transition:transform var(--dur-1) var(--ease)}
+.hm-qt:active{transform:scale(var(--press))}
+.hm-qt-ic{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin-bottom:4px;border-radius:9px;color:#fff}
+.hm-qt b{display:block;font-size:12px;font-weight:var(--fw-b);color:var(--text);line-height:1.2;white-space:nowrap}
+.hm-qt small{display:block;margin-top:2px;font-size:10px;color:var(--dim);white-space:nowrap}
+
+.hm-plat{display:flex;align-items:center;width:100%;margin-top:10px;padding:12px 13px;text-align:left;border-radius:16px;
+  background:linear-gradient(135deg,#241d2e 0%,#1a2234 100%);box-shadow:inset 0 0 0 1px rgba(255,210,106,.30),0 8px 20px rgba(24,20,31,.14);transition:transform var(--dur-1) var(--ease)}
+.hm-plat:active{transform:scale(var(--press))}
+.hm-plat-ic{flex:none;width:40px;height:40px;margin-right:11px;display:flex;align-items:center;justify-content:center;border-radius:12px;
+  background:linear-gradient(135deg,#ffd26a,#ff8c3a);color:#18141f}
+.hm-plat-mid{flex:1;min-width:0}
+.hm-plat-mid b{display:block;font-size:14px;font-weight:var(--fw-b);color:#fff;line-height:1.2}
+.hm-plat-mid small{display:block;margin-top:3px;font-size:11px;color:rgba(255,255,255,.76)}
+.hm-plat-bar{height:5px;margin-top:6px;border-radius:var(--r-pill);background:rgba(255,255,255,.14);overflow:hidden}
+.hm-plat-bar i{display:block;height:100%;width:0%;border-radius:var(--r-pill);background:linear-gradient(90deg,#ffd26a,#ff8c3a);transition:width .3s var(--ease)}
+.hm-plat-go{flex:none;margin-left:10px;padding:6px 11px;border-radius:var(--r-pill);font-size:11.5px;font-weight:var(--fw-b);color:#18141f;background:linear-gradient(90deg,#ffd26a,#ff9a3d)}
 
 /* 互动精选座驾卡（直接调图鉴精灵图，零新增包体） */
 .hm-spot{border-radius:18px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),var(--hl)}
@@ -389,9 +410,16 @@ html.android .nav{background:#ffffff}
 .d-code{margin-top:2px;font-family:var(--mono);font-size:38px;line-height:1.05;font-weight:var(--fw-b);letter-spacing:.18em;color:var(--gold);
   background:linear-gradient(90deg,#d97706,#ea580c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .d-code.is-long{font-size:30px;letter-spacing:.12em}
+.d-code.is-xl{font-size:20px;letter-spacing:.04em;line-height:1.3}
+.d-vrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.d-copy{flex:none;height:34px;margin-top:4px;padding:0 12px;border-radius:var(--r-pill);font-size:12px;font-weight:var(--fw-b);color:#18141f;
+  background:linear-gradient(90deg,#ffd26a,#ff9a3d);box-shadow:0 3px 10px rgba(255,154,61,.28)}
+.d-copy:active{transform:scale(var(--press))}
 .d-pool-grid{display:flex;flex-wrap:wrap;margin:6px -3px 0}
-.d-pool-grid span{margin:3px;padding:5px 10px;border-radius:8px;font-family:var(--mono);font-size:16px;font-weight:var(--fw-b);letter-spacing:.08em;
+.d-pool-btn{margin:3px;padding:0;display:inline-flex}
+.d-pool-grid span{padding:5px 10px;border-radius:8px;font-family:var(--mono);font-size:16px;font-weight:var(--fw-b);letter-spacing:.08em;
   color:#ffd26a;background:rgba(255,182,72,.14);box-shadow:inset 0 0 0 1px rgba(255,182,72,.34)}
+.d-pool-btn:active{transform:scale(var(--press))}
 .d-pool-sub{margin-top:6px;font-size:11px;line-height:1.45;color:rgba(255,210,106,.82)}
 .d-contents{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,182,72,.34);font-size:var(--fs-body);line-height:1.45;font-weight:var(--fw-b);color:#ffd26a}
 .d-free{margin-top:2px;font-size:var(--fs-lg);font-weight:var(--fw-b);color:var(--teal)}
@@ -572,6 +600,65 @@ html.android .nav{background:#ffffff}
 .s-x::before{content:"";position:absolute;left:-7px;right:-7px;top:-7px;bottom:-7px}
 .s-x[hidden]{display:none}
 
+/* 重叠点位选择器浮窗 + 收藏卡分套标签 */
+.pin-pick{position:absolute;left:12px;right:12px;bottom:70px;z-index:5;max-height:54%;display:flex;flex-direction:column;overflow:hidden;
+  background:rgba(255,255,255,.98);border-radius:18px;box-shadow:0 0 0 1px var(--edge),0 14px 32px rgba(12,24,38,.30)}
+.pin-pick[hidden]{display:none}
+.pp-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.pp-hd b{font-size:13.5px;font-weight:var(--fw-b);color:var(--text)}
+.pp-hd button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(24,20,31,.07);color:var(--sub)}
+.pp-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 8px 8px}
+.pp-row{display:flex;align-items:center;width:100%;min-height:48px;padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);border-radius:10px}
+.pp-row:last-child{border-bottom:0}
+.pp-row:active{background:rgba(24,20,31,.05)}
+.pp-row>svg{flex:none;margin-right:9px}
+.pp-tx{flex:1;min-width:0}
+.pp-tx b{display:block;font-size:13.5px;font-weight:var(--fw-b);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-tx small{display:block;margin-top:2px;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-ar{flex:none;margin-left:6px;color:var(--dim)}
+.gf-row.gf-cards{max-height:112px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:2px}
+
+/* 100% 白金进度清单与备份全屏层 */
+.plat{position:fixed;left:0;right:0;top:0;bottom:0;z-index:21;display:flex;flex-direction:column;background:var(--bg)}
+.plat[hidden]{display:none}
+.pl-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--content-top,var(--top)) + 8px) var(--gut) 10px;
+  background:var(--bg);box-shadow:inset 0 -1px 0 var(--line)}
+.pl-title{flex:1;min-width:0;font-size:16px;font-weight:var(--fw-b);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-sw{flex:none;height:36px;padding:0 12px;border-radius:var(--r-pill);font-size:12px;font-weight:var(--fw-b);color:var(--pink);
+  background:rgba(232,37,107,.10);box-shadow:inset 0 0 0 1px rgba(232,37,107,.28)}
+.pl-sw.on{color:#fff;background:#18141f;box-shadow:none}
+.pl-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:12px var(--gut) calc(var(--bottom) + 24px)}
+.pl-sum{padding:14px;border-radius:18px;background:linear-gradient(145deg,#241d2e,#181d30);color:#fff;box-shadow:0 8px 22px rgba(24,20,31,.18);margin-bottom:14px}
+.pl-sum-top{display:flex;align-items:baseline;justify-content:space-between}
+.pl-sum-top b{font-size:22px;font-weight:var(--fw-b);color:#ffd26a}
+.pl-sum-top span{font-size:12px;color:rgba(255,255,255,.78)}
+.pl-sum-bar{height:8px;margin:10px 0 8px;border-radius:var(--r-pill);background:rgba(255,255,255,.16);overflow:hidden}
+.pl-sum-bar i{display:block;height:100%;border-radius:var(--r-pill);background:linear-gradient(90deg,#ffd26a,#ff8c3a);transition:width .25s var(--ease)}
+.pl-sum p{font-size:11.5px;line-height:1.5;color:rgba(255,255,255,.78)}
+.pl-sec{margin:14px 0 8px;font-size:13px;font-weight:var(--fw-b);color:var(--pink);letter-spacing:.04em}
+.pl-card{border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),var(--hl);overflow:hidden}
+.pl-it{display:flex;align-items:center;min-height:54px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pl-it:last-child{border-bottom:0}
+.pl-chk{flex:none;width:26px;height:26px;margin-right:10px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  background:#f3ede3;box-shadow:inset 0 0 0 1.5px var(--edge);color:#fff;position:relative}
+.pl-chk::before{content:"";position:absolute;left:-9px;right:-9px;top:-9px;bottom:-9px}
+.pl-it.done .pl-chk{background:var(--ok);box-shadow:none}
+.pl-mid{flex:1;min-width:0}
+.pl-mid b{display:block;font-size:13.5px;font-weight:var(--fw-b);color:var(--text);line-height:1.3}
+.pl-it.done .pl-mid b{color:var(--dim);text-decoration:line-through}
+.pl-mid small{display:block;margin-top:2px;font-size:11.5px;color:var(--dim)}
+.pl-tag{flex:none;margin-left:8px;padding:3px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:var(--fw-b);color:var(--sub);background:#f3ede3}
+.pl-it.done .pl-tag{color:var(--ok);background:rgba(21,128,61,.11)}
+.pl-go{flex:none;height:32px;margin-left:6px;padding:0 10px;border-radius:var(--r-pill);font-size:11.5px;font-weight:var(--fw-b);color:var(--teal);
+  background:rgba(14,154,167,.10);box-shadow:inset 0 0 0 1px rgba(14,154,167,.26)}
+.pl-bk{padding:14px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),var(--hl);margin-bottom:12px}
+.pl-bk h4{font-size:14.5px;font-weight:var(--fw-b);color:var(--text);margin-bottom:6px}
+.pl-bk p{font-size:12px;line-height:1.6;color:var(--sub);margin-bottom:10px}
+.pl-ta{width:100%;min-height:92px;padding:10px;border:1px solid var(--edge);border-radius:12px;background:#faf6f0;font-family:var(--mono);font-size:12px;
+  line-height:1.45;color:var(--text);resize:none;word-break:break-all;-webkit-user-select:text;user-select:text}
+.pl-bact{display:flex;margin-top:10px}
+.pl-bact .sk{height:40px;font-size:13px}
+
 /* 小屏 320px 适配 */
 @media (max-width:359px){
   :root{--gut:12px}
@@ -579,9 +666,14 @@ html.android .nav{background:#ffffff}
   .hm-hero{height:192px}
   .hm-hcopy h2{font-size:18.5px}
   .hm-hcta{padding:0 11px;font-size:12px}
-  .hm-safe{height:172px;padding:11px}
-  .hm-codes span{font-size:12px;padding:6px 0}
+  .hm-safe{height:172px;padding:10px}
+  .hm-spill{font-size:9.5px;padding:2px 5px}
+  .hm-scnt{font-size:10.5px}
+  .hm-codes span{font-size:11px;letter-spacing:0;padding:6px 0}
   .hm-mcard{height:81px}
+  .hm-q4{grid-template-columns:repeat(2,1fr)}
+  .hm-plat{padding:10px 11px}
+  .hm-plat-go{padding:5px 9px;font-size:11px}
   .nav-wrap{padding:6px 10px calc(var(--bottom) + 8px)}
 }
 </style>
@@ -638,12 +730,12 @@ html.android .nav{background:#ffffff}
       <img src="./assets/home/hero_marina.webp" alt="雷奥奈达罪恶城晴天游艇港"/>
       <div class="hm-hero-scrim"></div>
       <div class="hm-hero-top">
-        <span class="hm-htag" id="hmVerifyTag">OFFLINE · 96% 多源核实</span>
-        <span class="hm-hprog num" id="hmTotalProg"><i></i>已探索 <b>0</b> / 2,701</span>
+        <span class="hm-htag" id="hmVerifyTag">OFFLINE · 97% 多源核实</span>
+        <span class="hm-hprog num" id="hmTotalProg"><i></i>已探索 <b>0</b> / 3,823</span>
       </div>
       <div class="hm-hero-bot">
         <div class="hm-hcopy">
-          <div class="hm-hsub" id="hmHeroSub">49 类图层 · 2,113 图鉴 · 65 篇攻略</div>
+          <div class="hm-hsub" id="hmHeroSub">59 类图层 · 2,113 图鉴 · 80 篇攻略</div>
           <h2>探索雷奥奈达全岛</h2>
         </div>
         <span class="hm-hcta">进入地图 →</span>
@@ -655,14 +747,14 @@ html.android .nav{background:#ffffff}
       <span class="hm-more">一键滤出对应图层</span>
     </div>
     <section class="hm-bento">
-      <button type="button" class="hm-safe" data-hm-cats="safe">
+      <button type="button" class="hm-safe" data-hm-cats="safe,door">
         <div class="hm-safe-top">
           <span class="hm-spill">核心专题</span>
-          <span class="hm-scnt num" id="hmSafeCnt">142 个</span>
+          <span class="hm-scnt num" id="hmSafeCnt">152 箱 · 21 门</span>
         </div>
-        <div class="hm-codes num" aria-hidden="true"><span>1747</span><span>4242</span><span>0135</span></div>
+        <div class="hm-codes num" aria-hidden="true"><span>0521</span><span>62412</span><span>92665</span></div>
         <div class="hm-safe-bot">
-          <b>保险箱全密码</b>
+          <b>保险箱 &amp; 密码门</b>
           <small class="num" id="hmSafeProg"></small>
         </div>
       </button>
@@ -680,13 +772,46 @@ html.android .nav{background:#ffffff}
           <img src="./assets/home/card_keys.webp" alt="1010 壁画与彩蛋"/>
           <div class="hm-mscrim"></div>
           <div class="hm-mtx">
-            <span class="hm-mtag teal num" id="hmEggCnt">5 壁画 · 38 彩蛋</span>
+            <span class="hm-mtag teal num" id="hmEggCnt">5 壁画 · 59 彩蛋</span>
             <b>1010 壁画 &amp; 彩蛋</b>
-            <small>限定涂装车与隐藏点</small>
+            <small>汤米传送门与限定车</small>
           </div>
         </button>
       </div>
     </section>
+
+    <section class="hm-q4" aria-label="1.5新增高频图层">
+      <button type="button" class="hm-qt" data-hm-cats="card">
+        <span class="hm-qt-ic" style="background:#e8802c"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5zM12 7.2L8.2 12l3.8 4.8L15.8 12 12 7.2z" fill-rule="evenodd"/></svg></span>
+        <b>收藏卡</b>
+        <small class="num" id="hmCardCnt">18套 · 482</small>
+      </button>
+      <button type="button" class="hm-qt" data-hm-cats="gang">
+        <span class="hm-qt-ic" style="background:#e0405a"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2.5C7.6 2.5 4.5 5.6 4.5 9.8c0 2.6 1.3 4.8 3 6.1V19a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5v-3.1c1.7-1.3 3-3.5 3-6.1 0-4.2-3.1-7.3-7.5-7.3zM9.2 11a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5.6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm-4.3 5h3v2.5h-3V16z" fill-rule="evenodd"/></svg></span>
+        <b>帮派据点</b>
+        <small class="num" id="hmGangCnt">41 处</small>
+      </button>
+      <button type="button" class="hm-qt" data-hm-cats="door">
+        <span class="hm-qt-ic" style="background:#18141f"><svg viewBox="0 0 24 24" width="16" height="16" fill="#ffd26a"><path d="M5 2h14a1 1 0 0 1 1 1v19H4V3a1 1 0 0 1 1-1zM7 5v14h10V5H7zm2 2h2v2H9V7zm4 0h2v2h-2V7zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2z" fill-rule="evenodd"/></svg></span>
+        <b>密码门</b>
+        <small class="num" id="hmDoorCnt">21 处</small>
+      </button>
+      <button type="button" class="hm-qt" data-hm-cats="kenton">
+        <span class="hm-qt-ic" style="background:#0e9aa7"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9zm0-2c0-2.5 2.5-4.5 9-4.5s9 2 9 4.5H3zm7.5 4v3.5h3V11h-3z" fill-rule="evenodd"/></svg></span>
+        <b>肯顿宝藏</b>
+        <small class="num" id="hmKentonCnt">7船 · 41</small>
+      </button>
+    </section>
+
+    <button type="button" class="hm-plat" id="hmPlatBtn">
+      <span class="hm-plat-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 16.2 6.4 19.3l1.2-6.3L3 8.6l6.3-.8L12 2z"/></svg></span>
+      <span class="hm-plat-mid">
+        <b>100% 白金进度清单</b>
+        <small class="num" id="hmPlatSub">已达标 0 / 35 项 · 支持进度码备份</small>
+        <span class="hm-plat-bar"><i id="hmPlatFill"></i></span>
+      </span>
+      <span class="hm-plat-go">追踪 →</span>
+    </button>
 
     <div class="hm-sec">
       <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.2L21 9l-4.8 4.4L17.6 20 12 16.5 6.4 20l1.4-6.6L3 9l6.4-.8z"/></svg>精选档案</h3>
@@ -742,7 +867,7 @@ html.android .nav{background:#ffffff}
 
     <div class="hm-sec">
       <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>卡关急救 · 热门攻略</h3>
-      <button type="button" class="hm-more" id="hmAllGuide">全部 65 篇 ›</button>
+      <button type="button" class="hm-more" id="hmAllGuide">全部 80 篇 ›</button>
     </div>
     <section class="hm-gcard" id="hmHotGuides"></section>
 
@@ -768,7 +893,11 @@ html.android .nav{background:#ffffff}
       <div class="gp-list" id="gpList"></div>
       <div class="gp-f" id="gpF"></div>
     </div>
-    <button type="button" class="sbar" id="sOpen"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6L17 17"/></svg><span>搜保险箱、神车、地名、攻略…</span></button>
+    <button type="button" class="sbar" id="sOpen"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6L17 17"/></svg><span>搜密码、收藏卡、神车、攻略…</span></button>
+    <div class="pin-pick" id="pinPick" hidden>
+      <div class="pp-hd"><b id="ppTitle">这里有重叠点位，选一个看</b><button type="button" id="ppClose" aria-label="关闭"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="pp-list" id="ppList"></div>
+    </div>
     <div class="sel-card" id="selCard" hidden></div>
     <div class="foc-bar" id="focBar" hidden><span>正在看</span><b></b><button type="button" id="focX" aria-label="清掉这条的高亮"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="fix-ui" id="fixUi" hidden>
@@ -811,25 +940,33 @@ html.android .nav{background:#ffffff}
   <div class="s-res" id="sRes">
     <div class="s-empty" id="sEmpty">
       <div class="s-banner"><img src="./assets/home/bg_red_racer.webp" alt="" decoding="sync"/><div class="s-banner-scrim"></div>
-        <div class="s-banner-tx"><b>全站离线秒搜</b><small>地图点位 · 载具/武器/动物/穿搭图鉴 · 65 篇攻略</small></div>
+        <div class="s-banner-tx"><b>全站离线秒搜</b><small>59 类地图点位 · 2,113 图鉴 · 80 篇攻略 · 支持直接搜密码</small></div>
       </div>
       <div class="s-hot-t">大家都在搜（点一下直出）</div>
       <div class="s-hot" id="sHot">
         <button type="button" data-hr="j"><img src="./assets/home/ava_jason.webp" alt=""/>杰森穿搭</button>
         <button type="button" data-hr="l"><img src="./assets/home/ava_lucia.webp" alt=""/>露西娅穿搭</button>
-        <button type="button" data-hq="保险箱"><i style="background:#ffb648"></i>保险箱</button>
+        <button type="button" data-hq="密码门"><i style="background:#18141f"></i>密码门</button>
+        <button type="button" data-hq="收藏卡"><i style="background:#e8802c"></i>收藏卡</button>
+        <button type="button" data-hq="帮派作业点"><i style="background:#e0405a"></i>帮派作业点</button>
+        <button type="button" data-hq="0521"><i style="background:#ffb648"></i>沉船0521</button>
+        <button type="button" data-hq="92665"><i style="background:#e8256b"></i>粉保92665</button>
+        <button type="button" data-hq="传送门"><i style="background:#62ad2c"></i>汤米传送门</button>
         <button type="button" data-hq="特拉克斯"><i style="background:#e8256b"></i>特拉克斯</button>
-        <button type="button" data-hq="黑门"><i style="background:#ff8c3a"></i>黑门</button>
-        <button type="button" data-hq="92665"><i style="background:#ff8c3a"></i>92665</button>
-        <button type="button" data-hq="兰迪心愿单"><i style="background:#3d84e0"></i>兰迪心愿单</button>
-        <button type="button" data-hq="传说动物"><i style="background:#0e9aa7"></i>传说动物</button>
-        <button type="button" data-hq="1010壁画"><i style="background:#12a394"></i>1010壁画</button>
-        <button type="button" data-hq="保时捷"><i style="background:#e8256b"></i>保时捷</button>
+        <button type="button" data-hq="白金"><i style="background:#0e9aa7"></i>100%白金</button>
       </div>
-      <p class="s-tip">中文、英文、拼音首字母、黑话都能搜（比如「Vice」「bxx」「保时捷」）</p>
+      <p class="s-tip">中文、英文、拼音首字母、密码数字都能搜（比如「0521」「sck」「传送门」）</p>
     </div>
     <div class="s-list" id="sList" hidden></div>
   </div>
+</div>
+<div class="plat" id="platModal" hidden>
+  <div class="pl-top">
+    <button type="button" class="s-back" id="plBack" aria-label="返回"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span>返回</span></button>
+    <b class="pl-title">100% 白金进度清单</b>
+    <button type="button" class="pl-sw" id="plSw">备份 / 恢复</button>
+  </div>
+  <div class="pl-body" id="plBody"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <style>#follow{display:none!important}</style>

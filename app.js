@@ -83,7 +83,18 @@
     order: 'M7 7A5 5 0 1 0 11.58 14L14 14L14 17L16.5 17L16.5 14L18 14L18 18L20.5 18L20.5 14L22 14L22 10L11.58 10A5 5 0 0 0 7 7ZM5 12A2 2 0 1 0 9 12A2 2 0 1 0 5 12Z',
     fish: 'M1.6 12C4.2 7.7 8 5.6 11.8 5.6C15 5.6 17.4 7.3 18.9 9.5L22.4 6.4V17.6L18.9 14.5C17.4 16.7 15 18.4 11.8 18.4C8 18.4 4.2 16.3 1.6 12ZM5.2 11A1.3 1.3 0 1 0 7.8 11A1.3 1.3 0 1 0 5.2 11ZM10.6 8.4C11.8 10.6 11.8 13.4 10.6 15.6L12 15.6C13.1 13.4 13.1 10.6 12 8.4Z',
     legend: 'M2.4 10A2.1 2.1 0 1 0 6.6 10A2.1 2.1 0 1 0 2.4 10ZM6.6 5.6A2.2 2.2 0 1 0 11 5.6A2.2 2.2 0 1 0 6.6 5.6ZM13 5.6A2.2 2.2 0 1 0 17.4 5.6A2.2 2.2 0 1 0 13 5.6ZM17.4 10A2.1 2.1 0 1 0 21.6 10A2.1 2.1 0 1 0 17.4 10ZM12 11.2C15 11.2 18.2 15.6 18.2 18.4C18.2 20.4 16.6 21.4 15 21.4C13.6 21.4 13 20.6 12 20.6C11 20.6 10.4 21.4 9 21.4C7.4 21.4 5.8 20.4 5.8 18.4C5.8 15.6 9 11.2 12 11.2Z',
-    fence: 'M9 2L15 2L13.4 5.2L10.6 5.2ZM8 6.8L16 6.8C19.8 9.6 21.6 14 20.6 17.8A3.6 3.6 0 0 1 17.4 21.6L6.6 21.6A3.6 3.6 0 0 1 3.4 17.8C2.4 14 4.2 9.6 8 6.8ZM8.94 11.53L11.19 11.53L11.19 10.07L12.81 10.07L12.81 11.53L15.06 11.53L15.06 13.08L10.56 13.08L10.56 14.63L15.06 14.63L15.06 19.27L12.81 19.27L12.81 20.73L11.19 20.73L11.19 19.27L8.94 19.27L8.94 17.72L13.44 17.72L13.44 16.17L8.94 16.17Z'
+    fence: 'M9 2L15 2L13.4 5.2L10.6 5.2ZM8 6.8L16 6.8C19.8 9.6 21.6 14 20.6 17.8A3.6 3.6 0 0 1 17.4 21.6L6.6 21.6A3.6 3.6 0 0 1 3.4 17.8C2.4 14 4.2 9.6 8 6.8ZM8.94 11.53L11.19 11.53L11.19 10.07L12.81 10.07L12.81 11.53L15.06 11.53L15.06 13.08L10.56 13.08L10.56 14.63L15.06 14.63L15.06 19.27L12.81 19.27L12.81 20.73L11.19 20.73L11.19 19.27L8.94 19.27L8.94 17.72L13.44 17.72L13.44 16.17L8.94 16.17Z',
+    // 1.5.0 新增 10 类图层剪影
+    door: 'M5 2h14a1 1 0 0 1 1 1v19H4V3a1 1 0 0 1 1-1zM7 5v14h10V5H7zm2 2h2v2H9V7zm4 0h2v2h-2V7zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2zm2 4.5a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4z',
+    card: 'M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5zM12 7.2L8.2 12l3.8 4.8L15.8 12 12 7.2z',
+    gang: 'M12 2.5C7.6 2.5 4.5 5.6 4.5 9.8c0 2.6 1.3 4.8 3 6.1V19a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5v-3.1c1.7-1.3 3-3.5 3-6.1 0-4.2-3.1-7.3-7.5-7.3zM9.2 11a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5.6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm-4.3 5h3v2.5h-3V16z',
+    kenton: 'M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9zm0-2c0-2.5 2.5-4.5 9-4.5s9 2 9 4.5H3zm7.5 4v3.5h3V11h-3z',
+    flamingo: 'M14.5 3c-2 0-3.5 1.4-3.5 3.3 0 1.4.8 2.4 1.8 3-.5.8-1.8 1.2-3.6 1.2-2.6 0-4.7 1.7-4.7 4 0 2 1.6 3.5 4 3.8v3.7h2v-3.6h1.5v3.6h2v-3.9c2-.6 3.5-2.1 3.5-4.1 0-2.1-1.3-3.5-3.2-4.2.5-.6 1-1.4 1-2.4 0-.7.5-1.1 1.1-1.1.7 0 1.1.5 1.1 1.2h2C19.5 4.8 17.5 3 14.5 3z',
+    noflush: 'M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9 0h3v3h-3v-3zm4-2h3v3h-3v-3zm0 5h3v2h-3v-2zm-4 1h3v1h-3v-1z',
+    drone: 'M5.5 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm13 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm-13 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm13 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM7 6.8L10.2 10h3.6L17 6.8l1.2 1.2-3 3v2l3 3-1.2 1.2L13.8 14h-3.6L7 17.2 5.8 16l3-3v-2l-3-3L7 6.8z',
+    race: 'M4 2.5h2.2V21.5H4V2.5zm3.4 1h13.6v11H7.4v-11zm2.2 2.2v2.4h2.8V5.7H9.6zm5.6 0v2.4H18V5.7h-2.8zm-2.8 2.4v2.4h2.8V8.1h-2.8zm-2.8 2.4v2.2h2.8v-2.2H9.6zm5.6 0v2.2H18v-2.2h-2.8z',
+    minigame: 'M6.5 6h11C20 6 22 8.2 22 11.2v4.3c0 1.8-1.2 3-2.7 3-1.1 0-2-.7-2.8-2l-.9-1.5H8.4l-.9 1.5c-.8 1.3-1.7 2-2.8 2C3.2 18.5 2 17.3 2 15.5v-4.3C2 8.2 4 6 6.5 6zm.5 3v1.8H5.2v1.6H7v1.8h1.6v-1.8h1.8v-1.6H8.6V9H7zm9.5.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.4 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z',
+    doubloon: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 1 0 0-19zm0 2.6a6.9 6.9 0 1 1 0 13.8 6.9 6.9 0 1 1 0-13.8zm-1.2 2.9h2.4v8h-2.4V8z'
   };
   var SIL_MISSING = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z';
   function silOf(k) { return SIL[k] || SIL_MISSING; }
@@ -206,7 +217,7 @@
   D.counties.forEach(function (c, i) { countyName[c.id] = c.n; countyOrder[c.id] = i; });
 
   var st = {
-    county: {}, kind: {}, hideDone: false, onlyV: false, onlyFixed: false, tab: 'home', on: {},
+    county: {}, kind: {}, cardSet: null, hideDone: false, onlyV: false, onlyFixed: false, tab: 'home', on: {},
     cur: null, nav: [], navI: -1
   };
   DEFAULT_ON.forEach(function (k) { if (CAT[k]) st.on[k] = 1; });
@@ -227,6 +238,25 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+  function copyText(str, okMsg) {
+    var done = function () { toast(okMsg || '已复制'); };
+    var fallback = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e) { toast('复制失败，请长按手动复制'); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).then(done, fallback);
+    } else fallback();
   }
 
   // 图钉 SVG（左栏面板、顶栏、搜索、选中标记用）；地图上的图钉在画布上按同样的外形画
@@ -252,6 +282,7 @@
   var PREF_KEY = 'show_v3';   // 12-03 合包改了默认开的类，换新键，预览期存的旧偏好不带过来
   // 玩家自己纠正的点位：「类别:点 id」-> [原 ox, 原 oy, 新 ox, 新 oy]，只存在他手机上
   var FIX_KEY = 'fix_v1', fixes = {}, fixFailed = false;
+  var PLAT_KEY = 'plat_v1', platDone = {}, platFailed = false;
   var FIX_T = {
     btn: '位置不对', tip: '拖地图，把图钉对准实际位置', ok: '放这里', cancel: '取消',
     saved: '改好了，只存在你自己手机上', code_lbl: '长按复制下面这段，发评论区或私信我们，下版统一改',
@@ -320,6 +351,22 @@
         syncOn();
       }
     } catch (e) { /* 读不到就用默认开的几类 */ }
+    await loadPlat(mt);
+  }
+  async function loadPlat(mt) {
+    try {
+      var pr = await mt.getStorage({ key: PLAT_KEY });
+      var pd = pr && pr.data ? JSON.parse(pr.data) : {};
+      if (pd && typeof pd === 'object') Object.keys(pd).forEach(function (k) { if (pd[k]) platDone[k] = 1; });
+    } catch (e) { platFailed = true; }
+  }
+  function savePlat() {
+    saving = saving.then(async function () {
+      if (platFailed) return;
+      var mt = await storageTool();
+      if (!mt) return;
+      try { await mt.setStorage({ key: PLAT_KEY, data: JSON.stringify(platDone) }); } catch (e) { toast('白金进度没保存成功'); }
+    });
   }
   var loading = loadDone();
   var saving = loading;
@@ -387,14 +434,15 @@
   // 郡和开法都能多选，一个都不勾就是全部；「特殊」单独看有收藏品或线索的保险箱
   function none(o) { return Object.keys(o).length === 0; }
   function passCounty(s) { return none(st.county) || !!st.county[s.c]; }
-  function filtering() { return !none(st.county) || !none(st.kind) || st.hideDone || st.onlyV || st.onlyFixed; }
+  function filtering() { return !none(st.county) || !none(st.kind) || (st.on.card && st.cardSet !== null) || st.hideDone || st.onlyV || st.onlyFixed; }
   function visibleIn(c, s) {
     var special = st.on.safe && st.kind.special;
     if (special && (c.k !== 'safe' || !s.special)) return false;
     if (c.tmp || inFoc(c, s) || (st.cur && st.cur.k === c.k && st.cur.id === s.id)) return true;
     var safeOk = c.k !== 'safe' || special || none(st.kind) || !!st.kind[s.k];
+    var cardOk = c.k !== 'card' || st.cardSet === null || s.cs === st.cardSet;
     var vehOk = !st.onlyFixed || (c.g !== 'veh' && c.k !== 'randy' && c.k !== 'order') || !s.sr || s.sr === 'fixed';
-    return passCounty(s) && safeOk && (!st.hideDone || !c.done[s.id]) && (!st.onlyV || s.v >= 1) && vehOk;
+    return passCounty(s) && safeOk && cardOk && (!st.hideDone || !c.done[s.id]) && (!st.onlyV || s.v >= 1) && vehOk;
   }
   function sortedOf(c) {
     return c.list.filter(function (s) { return visibleIn(c, s); }).sort(function (a, b) {
@@ -420,7 +468,8 @@
 
   // ---------- 地图顶栏：开着的类别 ----------
   function renderChips() {
-    var html = filtering() ? '<button type="button" class="chip flt" id="chipFlt"><span>筛选中</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '';
+    var fltLabel = (st.on.card && st.cardSet !== null && D.cardSets && D.cardSets[st.cardSet]) ? D.cardSets[st.cardSet] : '筛选中';
+    var html = filtering() ? '<button type="button" class="chip flt" id="chipFlt"><span>' + esc(fltLabel) + '</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '';
     html += onCats.map(function (c) {
       return '<button type="button" class="chip" data-list="' + c.k + '">' + pinSvg(c, 15) + '<span>' + esc(c.n) + '</span><span class="num">' + c.list.length + '</span></button>';
     }).join('');
@@ -431,7 +480,7 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'chipAdd') openPanel(onCats.length ? onCats[0].g : GROUPS[0].g);
-    else if (b.id === 'chipFlt') { st.county = {}; st.kind = {}; st.hideDone = false; st.onlyV = false; st.onlyFixed = false; refresh(); }
+    else if (b.id === 'chipFlt') { st.county = {}; st.kind = {}; st.cardSet = null; st.hideDone = false; st.onlyV = false; st.onlyFixed = false; refresh(); }
     else openPanel(CAT[b.getAttribute('data-list')].g);
   });
 
@@ -477,12 +526,28 @@
     };
     var f = '<div class="gf-row">' + D.counties.map(function (co) { return fb('county', co.id, co.n.replace(/郡$/, ''), !!st.county[co.id], COUNTY_IMG[co.id]); }).join('') + '</div>';
     if (st.on.safe) f += '<div class="gf-row"><span class="gf-l">保险箱</span>' + Object.keys(KIND).map(function (k) { return fb('kind', k, KIND[k].n, !!st.kind[k], null, KIND_ICO[k]); }).join('') + '</div>';
+    f += renderCardSetFilter();
     var hasVehOn = st.on.car || st.on.rare || st.on.randy || st.on.order;
     $('gpF').innerHTML = f + '<div class="gf-row">' +
       fb('hide', '', '只看没拿到', st.hideDone, null, KIND_ICO.hide) +
       fb('onlyV', '', '只看已核实', st.onlyV, null, KIND_ICO.ver) +
       (hasVehOn ? fb('onlyFixed', '', '只看固定刷车', st.onlyFixed, null, KIND_ICO.fix) : '') +
       '</div>';
+  }
+  function renderCardSetFilter() {
+    if (!st.on.card || !CAT.card || !D.cardSets || !D.cardSets.length) return '';
+    var tot = {}, got = {};
+    CAT.card.list.forEach(function (s) {
+      tot[s.cs] = (tot[s.cs] || 0) + 1;
+      if (CAT.card.done[s.id]) got[s.cs] = (got[s.cs] || 0) + 1;
+    });
+    var html = '<div class="gf-row gf-cards"><span class="gf-l">收藏卡套系</span>' +
+      fb('cardSet', 'all', '全部18套', st.cardSet === null);
+    D.cardSets.forEach(function (nm, i) {
+      if (!tot[i]) return;
+      html += fb('cardSet', String(i), nm + ' ' + (got[i] || 0) + '/' + tot[i], st.cardSet === i);
+    });
+    return html + '</div>';
   }
   function fb(f, v, label, on, img, ico) {
     return '<button type="button" class="gf' + (img ? ' has-img' : '') + (on ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '" aria-pressed="' + on + '">' +
@@ -495,6 +560,7 @@
     if (f === 'hide') st.hideDone = !st.hideDone;
     else if (f === 'onlyV') st.onlyV = !st.onlyV;
     else if (f === 'onlyFixed') st.onlyFixed = !st.onlyFixed;
+    else if (f === 'cardSet') st.cardSet = (v === 'all' || st.cardSet === +v) ? null : +v;
     else if (st[f][v]) delete st[f][v];
     else {
       if (f === 'kind') {
@@ -508,6 +574,7 @@
     refresh();
   });
   function openPanel(g) {
+    closePinPick();
     if (st.cur) closeCard();
     panelG = g;
     $('gpanel').hidden = false;
@@ -1078,18 +1145,48 @@
     ctx.globalAlpha = 1;
     return popping;
   }
-  // 点图钉：取手指 22px 内最近的一个；图钉模式按图钉身子的中心算
-  function hitPin(p) {
-    var best = null, bd = 22 * 22;
+  // 点图钉：收集手指 22px 内的候选点（按距离排序），多个重叠点弹选择列表避免误触
+  var pinPickEl = $('pinPick'), pinPickOpen = false, pinPickItems = [];
+  function closePinPick() {
+    if (!pinPickOpen) return;
+    pinPickOpen = false;
+    pinPickItems = [];
+    if (pinPickEl) pinPickEl.hidden = true;
+  }
+  function openPinPick(hits) {
+    if (!pinPickEl) return;
+    closePanel();
+    if (st.cur) closeCard();
+    pinPickItems = hits.slice(0, 6);
+    $('ppTitle').textContent = '此处重叠 ' + hits.length + ' 个点位，点选查看';
+    $('ppList').innerHTML = pinPickItems.map(function (h, i) {
+      var c = CAT[h.k], s = c.byId[h.id], sub = c.n + ' · ' + s.a + (s.p && s.k === 'code' ? ' · 密码 ' + s.p : '');
+      return '<button type="button" class="pp-row" data-pi="' + i + '">' + pinSvg(c, 22, !!c.done[s.id], s.special) +
+        '<span class="pp-tx"><b>' + esc(ptName(c, s)) + '</b><small>' + esc(sub) + '</small></span><span class="pp-ar">' + R_SVG + '</span></button>';
+    }).join('');
+    pinPickEl.hidden = false;
+    pinPickOpen = true;
+  }
+  if ($('ppClose')) $('ppClose').addEventListener('click', closePinPick);
+  if ($('ppList')) $('ppList').addEventListener('click', function (e) {
+    var b = e.target.closest('.pp-row');
+    if (!b) return;
+    var h = pinPickItems[+b.getAttribute('data-pi')];
+    closePinPick();
+    if (h) selectPt(h.k, h.id);
+  });
+  function hitPins(p) {
+    var hits = [], r2 = 22 * 22;
     drawCats().forEach(function (c) {
       c.list.forEach(function (s) {
         if (!visibleIn(c, s)) return;
         var dy = fullPin(c, s) ? 17.4 * PK : 0;
         var q = toScreen(s.ox / 100 * W, s.oy / 100 * H), d = Math.pow(q.x - p.x, 2) + Math.pow(q.y - dy - p.y, 2);
-        if (d < bd) { bd = d; best = { k: c.k, id: s.id }; }
+        if (d < r2) hits.push({ k: c.k, id: s.id, d: d, x: q.x, y: q.y - dy });
       });
     });
-    return best;
+    hits.sort(function (a, b) { return a.d - b.d; });
+    return hits;
   }
   function curPt() { return st.cur && CAT[st.cur.k] ? CAT[st.cur.k].byId[st.cur.id] : null; }
   function placeMark() {
@@ -1234,6 +1331,7 @@
   function show(k, id, dir) {
     dropFollow();
     closePanel();
+    closePinPick();
     if (fixing) exitFix();
     st.cur = { k: k, id: id };
     fixShow = null;
@@ -1345,25 +1443,32 @@
     }
     return best ? { pt: best, m: Math.max(10, Math.round(bd / 10) * 10) } : null;
   }
+  function buildVaultMain(c, s) {
+    var isDoor = c.k === 'door', main = '';
+    if (s.k === 'code') {
+      if (!isDoor && s.p.indexOf('/') >= 0) {
+        var pool = s.p.split('/');
+        main = '<div class="d-lbl">' + (s.codeConflict ? '候选密码（点码复制）' : '随机密码池（每档抽其一）') + '</div><div class="d-pool-grid">' +
+          pool.map(function (cp) { return '<button type="button" class="d-pool-btn" data-cp="' + esc(cp) + '"><span>' + esc(cp) + '</span></button>'; }).join('') +
+          '</div>' + (s.codeConflict ? '' : '<p class="d-pool-sub">该点位每档会从上面候选码里随机生成 1 个，依次尝试即可</p>');
+      } else {
+        var cls = s.p.length >= 12 ? ' is-xl' : (s.p.length >= 6 ? ' is-long' : '');
+        main = '<div class="d-lbl">' + (isDoor ? '门锁 / 电脑密码' : '密码') + '</div><div class="d-vrow"><div class="d-code' + cls + '">' + esc(s.p) +
+          '</div><button type="button" class="d-copy" id="bCopyCode" data-cp="' + esc(s.p) + '">复制密码</button></div>';
+      }
+    } else if (s.k === 'free') main = '<div class="d-lbl">开法</div><div class="d-free">不用密码，直接开</div>';
+    else main = '<div class="d-lbl">开法</div><div class="d-find">暂无已知密码，黏弹炸开或暴力破坏</div>';
+    if (s.contents) main += '<p class="d-contents">' + (isDoor ? '门内奖励：' : '箱里有：') + esc(s.contents) + '</p>';
+    return main;
+  }
   function renderCard(dir) {
     var s = curPt();
     if (!s) { closeCard(); return; }
     if (fixing) return;   // 改位置时卡片收着，退出时再画
-    var c = CAT[st.cur.k], title = ptName(c, s), main = '', clue = '', hint = '点位经多源社区交叉核对，有偏差可右下角纠错';
-    if (c.type === 'safe') {
-      if (s.k === 'code') {
-        if (s.p.indexOf('/') >= 0) {
-          var pool = s.p.split('/');
-          main = '<div class="d-lbl">' + (s.codeConflict ? '候选密码' : '随机密码池（每档抽其一）') + '</div><div class="d-pool-grid">' +
-            pool.map(function (cp) { return '<span>' + esc(cp) + '</span>'; }).join('') +
-            '</div>' + (s.codeConflict ? '' : '<p class="d-pool-sub">该点位每档会从上面候选码里随机生成 1 个，依次尝试即可</p>');
-        } else {
-          main = '<div class="d-lbl">密码</div><div class="d-code' + (s.p.length >= 6 ? ' is-long' : '') + '">' + esc(s.p) + '</div>';
-        }
-      } else if (s.k === 'free') main = '<div class="d-lbl">开法</div><div class="d-free">不用密码，直接开</div>';
-      else main = '<div class="d-lbl">开法</div><div class="d-find">暂无已知密码，黏弹炸开或暴力破坏</div>';
-      if (s.contents) main += '<p class="d-contents">箱里有：' + esc(s.contents) + '</p>';
-      if (s.t && !(s.k === 'code' && s.p.indexOf('/') >= 0 && s.t.indexOf('随机密码池') === 0)) clue = (s.k === 'code' ? '<b>线索</b>　' : '') + esc(s.t);
+    var c = CAT[st.cur.k], isVault = c.type === 'safe' || c.k === 'door', title = ptName(c, s), main = '', clue = '', hint = '点位经多源社区交叉核对，有偏差可右下角纠错';
+    if (isVault) {
+      main = buildVaultMain(c, s);
+      if (s.t && !(c.type === 'safe' && s.k === 'code' && s.p.indexOf('/') >= 0 && s.t.indexOf('随机密码池') === 0)) clue = (s.k === 'code' ? '<b>线索</b>　' : '') + esc(s.t);
       hint = '图上是俯视位置，具体楼层与进法看线索';
     } else if (c.type === 'old') {
       main = '<div class="d-lbl">' + c.lbl + '</div><div class="d-how">' + esc(s.n || c.how) + '</div>';
@@ -1432,12 +1537,12 @@
     var clueWarn = s.sr === 'rng' || s.sr === 'miss' || s.sr === 'dlc';
     card.style.setProperty('--c', c.c);
     card.style.setProperty('--hbg', 'url(' + hbg + ')');
-    card.classList.toggle('is-safe', c.type === 'safe');
+    card.classList.toggle('is-safe', isVault);
     card.innerHTML =
       '<div class="hd"><button type="button" class="sc-x" id="scClose">' + X_SVG + '<span>关闭</span></button>' + glyphSvg(c, 18) + '<b>' + esc(c.n) + '</b></div>' +
       '<div class="sc-n">' + esc(title) + '</div>' +
       (tags ? '<div class="sc-tags">' + tags + '</div>' : '') +
-      (main ? '<div class="' + (c.type === 'safe' ? 'sc-vault' : 'sc-main') + '">' + main + '</div>' : '') +
+      (main ? '<div class="' + (isVault ? 'sc-vault' : 'sc-main') + '">' + main + '</div>' : '') +
       (clue ? '<p class="d-clue' + (s.t ? ' is-box' : '') + (clueWarn ? ' is-warn' : '') + '">' + clue + '</p>' : '') +
       guideFor(c.k, s.id).map(function (g) { return '<button type="button" class="d-guide" data-g="' + g.no + '"><i>攻略</i>' + esc(g.t) + ' ›</button>'; }).join('') +
       ((c.tmp ? c.back : window.TJ && TJ.has(c.k, s)) ? '<button type="button" class="d-guide d-tj" id="bTj">看图鉴 ›</button>' : '') +
@@ -1464,6 +1569,7 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'bDone') toggleDone(st.cur.k, st.cur.id);
+    else if (b.id === 'bCopyCode' || b.classList.contains('d-pool-btn')) { var cp = b.getAttribute('data-cp'); if (cp) copyText(cp, '已复制密码 ' + cp); }
     else if (b.id === 'bNear') selectPt(b.getAttribute('data-nk'), +b.getAttribute('data-nid'));
     else if (b.id === 'bPrev') step(-1);
     else if (b.id === 'bNext') step(1);
@@ -1557,8 +1663,10 @@
       if (count() === 1) {
         view.x += p.x - prev.x; view.y += p.y - prev.y;
         moved += Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y);
+        if (moved >= 8 && pinPickOpen) closePinPick();
         clampView(); apply();
       } else if (count() === 2) {
+        if (pinPickOpen) closePinPick();
         var q = two(), d = dist(q[0], q[1]);
         if (startDist > 0) {
           var ns = Math.max(view.min, Math.min(MAXS, startS * d / startDist));
@@ -1576,8 +1684,12 @@
       touching = count();
       if (!touching) draw();
       if (count() === 0 && moved < 8 && e.type !== 'pointercancel') {
-        var pin = fixing ? null : hitPin(p);   // 改位置时点别的图钉、点空白都不换卡，双击放大照常
-        if (pin) { selectPt(pin.k, pin.id); lastTap = 0; return; }
+        var hits = fixing ? [] : hitPins(p);   // 改位置时点别的图钉、点空白都不换卡，双击放大照常
+        if (hits.length >= 2 && (hits[1].d <= 16 * 16 || Math.hypot(hits[1].x - hits[0].x, hits[1].y - hits[0].y) <= 18)) {
+          openPinPick(hits); lastTap = 0; return;
+        }
+        if (hits.length) { closePinPick(); selectPt(hits[0].k, hits[0].id); lastTap = 0; return; }
+        if (pinPickOpen) { closePinPick(); lastTap = 0; return; }
         var now = Date.now();
         if (now - lastTap < 300 && lastTapAt && Math.abs(p.x - lastTapAt.x) + Math.abs(p.y - lastTapAt.y) < 40) { zoomAt(view.s * 2, p.x, p.y); lastTap = 0; }
         else {   // 点空白处收起点位卡；紧跟着再点一下照样双击放大
@@ -1640,7 +1752,7 @@
       items.push({ t: 'cat', c: c, zh: norm(c.n), en: norm((D.catEn || {})[c.k]), py: initials(norm(c.n)), label: c.n, len: c.n.length });
       c.list.forEach(function (s) {
         var name = ptName(c, s), zh = norm(s.n || '');
-        items.push({ t: 'pt', c: c, s: s, zh: zh, en: norm(s.e), py: initials(zh), label: name, len: name.length });
+        items.push({ t: 'pt', c: c, s: s, zh: zh, en: norm(s.e), code: s.p ? norm(s.p) : '', py: initials(zh), label: name, len: name.length });
         var a = areas[s.a] || (areas[s.a] = { x: 0, y: 0, n: 0, cn: {} });
         a.x += s.ox; a.y += s.oy; a.n++;
         a.cn[s.c] = (a.cn[s.c] || 0) + 1;
@@ -1707,6 +1819,7 @@
   }
   function scoreItem(it, q) {
     var best = Math.max(scoreText(it.zh, q), scoreText(it.en, q), it.kw && it.kw.length ? scoreKw(it.kw, q) : 0);
+    if (it.code && it.code.indexOf(q) >= 0) best = Math.max(best, it.code === q ? 100 : 92);
     if (/^[a-z]+$/.test(q) && it.py) {   // 拼音首字母只认开头和整段包含，不猜错字
       var at = it.py.indexOf(q);
       if (at === 0) best = Math.max(best, it.py.length === q.length ? 85 : 70);
@@ -1793,7 +1906,8 @@
         html += '<div class="s-h">点位' + (r.ptAll > r.pt.length ? '（先列最像的 ' + r.pt.length + ' 个，共 ' + r.ptAll + ' 个）' : '') + '</div>';
         r.pt.forEach(function (h) {
           var it = h[1], c = it.c;
-          add(it, function (i) { return sRow(i, pinSvg(c, 20, !!c.done[it.s.id]), it.label, (it.s.nm ? '' : it.s.a + ' · ') + c.n, ''); });
+          var rBadge = (c.type === 'safe' || c.k === 'door') && it.s.k === 'code' && it.s.p ? esc(it.s.p) : '';
+          add(it, function (i) { return sRow(i, pinSvg(c, 20, !!c.done[it.s.id]), it.label, (it.s.nm ? '' : it.s.a + ' · ') + c.n, rBadge); });
         });
       }
     };
@@ -1939,7 +2053,7 @@
     if (t === 'home') updateHomeStats();
     if (t === 'guide') renderGuide();
     if (t === 'tj' && window.TJ) TJ.show();
-    if (t !== 'map') closePanel();
+    if (t !== 'map') { closePanel(); closePinPick(); }
     if (t === 'map') {
       renderChips();
       renderRail();
@@ -2146,6 +2260,8 @@
   var histOn = false, histSkip = 0;
   function topLayer() {
     if (sOpenNow) return closeSearch;
+    if (platOpen) return closePlat;
+    if (st.tab === 'map' && pinPickOpen) return closePinPick;
     if (st.tab === 'map' && panelG) return closePanel;
     if (st.tab === 'map' && fixing) return cancelFix;
     if (ROUTE.length) return routeBack;
@@ -2180,6 +2296,216 @@
     document.addEventListener(ev, function () { setTimeout(function () { syncHist(); syncBack(); }, 0); }, true);
   });
 
+  // ---------- 100% 白金进度清单（35 项官方指标）+ 进度码备份/恢复 ----------
+  var PLAT_SECS = [
+    {
+      t: '主线、支线与活动（11 项）', items: [
+        { id: 'story_main', n: '主线故事任务全通', req: '91 关主线', t: 91 },
+        { id: 'story_opt', n: '可选任务与陌生人事件', req: '100 项', t: 100 },
+        { id: 'heist_vault', n: '银行大金库劫案', req: '8 次', t: 8 },
+        { id: 'gang_39', n: '帮派作业点全清', req: '39 / 39 处（地图联动）', cats: ['gang'], t: 39 },
+        { id: 'bank_22', n: '银行差事全清', req: '22 / 22 处（地图联动）', cats: ['bank'], t: 22 },
+        { id: 'loan_7', n: '发薪日贷款全清', req: '7 / 7 处（地图联动）', cats: ['loan'], t: 7 },
+        { id: 'smash_34', n: '打砸抢店面', req: '34 / 35 处（地图联动）', cats: ['smash'], t: 34 },
+        { id: 'holdup_50', n: '便利店街头抢劫', req: '50 家', t: 50 },
+        { id: 'race_30', n: '赢下独特竞速赛事', req: '30 / 40 场（地图联动）', cats: ['race'], t: 30 },
+        { id: 'race_chal', n: '竞速挑战金牌', req: '10 / 13 枚', go: 'race', t: 10 },
+        { id: 'range_42', n: '武装国度靶场全金牌', req: '42 / 42 关', go: 'shop_gun', t: 42 }
+      ]
+    },
+    {
+      t: '销赃收益、挑战与小游戏（9 项）', items: [
+        { id: 'fence_goods', n: '销赃违禁品达标', req: '累计 $100,000', go: 'fence' },
+        { id: 'fence_jewel', n: '销赃珠宝达标', req: '累计 $100,000', go: 'fence' },
+        { id: 'fence_bills', n: '销赃标记钞票达标', req: '累计 $250,000', go: 'fence' },
+        { id: 'fence_cars', n: '销赃载具达标', req: '累计 $200,000', go: 'randy' },
+        { id: 'chal_70', n: '游戏内挑战完成', req: '70 / 80 项', t: 70 },
+        { id: 'arcade_4', n: '游玩 4 款不同街机小游戏', req: '4 / 4 款', go: 'minigame', t: 4 },
+        { id: 'pool_5', n: '台球击败 5 名对手', req: '5 / 7 人', go: 'minigame', t: 5 },
+        { id: 'golf_2', n: '游玩 2 处迷你高尔夫', req: '2 / 3 处', go: 'minigame', t: 2 },
+        { id: 'brett_15', n: '布雷特狩猎清单', req: '15 项（含传说动物）', go: 'legend', t: 15 }
+      ]
+    },
+    {
+      t: '全图探索、收集与图鉴（15 项）', items: [
+        { id: 'card_15', n: '收藏卡集齐 15 套', req: '15 / 18 套（按套自动联动）', mode: 'cardSets', go: 'card', t: 15 },
+        { id: 'flamingo_100', n: '粉色火烈鸟', req: '100 / 125 处（地图联动）', cats: ['flamingo'], t: 100 },
+        { id: 'kenton_5', n: '肯顿的宝藏沉船遗物', req: '5 / 7 套（约 30/41 件联动）', cats: ['kenton'], t: 30 },
+        { id: 'uw_33', n: '水下发现全清', req: '33 / 33 处（地图联动）', cats: ['uw'], t: 33 },
+        { id: 'drone_42', n: '无人机计时赛全清', req: '42 / 42 关（地图联动）', cats: ['drone'], t: 42 },
+        { id: 'hoop_90', n: '街头篮球框投进', req: '90 / 100 处（地图联动）', cats: ['hoop'], t: 90 },
+        { id: 'stunt_300', n: '各类特技累计完成', req: '300 / 397（飞车/穿桥/侧飞/跳伞）', cats: ['stunt', 'bridge', 'knife', 'chute'], t: 300 },
+        { id: 'waink_100', n: 'AI 爽窥扫描发现', req: '100 / 108（地标/雕塑/奇闻/涂鸦/广告）', cats: ['landmark', 'sculpt', 'curio', 'noflush', 'board'], t: 100 },
+        { id: 'med_15', n: '冥想点完成', req: '15 / 18 处（地图联动）', cats: ['med'], t: 15 },
+        { id: 'read_30', n: '杂志与书籍交换', req: '30 / 34 份（地图联动）', cats: ['mag', 'book'], t: 30 },
+        { id: 'song_2', n: '隐藏歌曲收集', req: '2 / 2 首（地图联动）', cats: ['song'], t: 2 },
+        { id: 'scan_car_200', n: '手机扫描载具图鉴', req: '200 / 277 辆', go: 'car', t: 200 },
+        { id: 'std_wpn_50', n: '拥有标准武器', req: '50 把', go: 'shop_gun', t: 50 },
+        { id: 'ani_100', n: '研究野生动物（望远镜可扫）', req: '100 / 255 种', t: 100 },
+        { id: 'looks_50', n: '已发现造型穿搭与腕表', req: '衣柜/豪华腕表达标', go: 'watch' }
+      ]
+    }
+  ];
+  var platOpen = false, platMode = 'list';
+  function countDoneCardSets() {
+    if (!CAT.card) return 0;
+    var tot = {}, got = {}, done = 0;
+    CAT.card.list.forEach(function (s) {
+      tot[s.cs] = (tot[s.cs] || 0) + 1;
+      if (CAT.card.done[s.id]) got[s.cs] = (got[s.cs] || 0) + 1;
+    });
+    Object.keys(tot).forEach(function (k) { if (got[k] && got[k] >= tot[k]) done++; });
+    return done;
+  }
+  function platItemState(it) {
+    var cur = 0, linked = false;
+    if (it.mode === 'cardSets') { cur = countDoneCardSets(); linked = true; }
+    else if (it.cats) {
+      it.cats.forEach(function (k) { if (CAT[k]) cur += doneCount(CAT[k]); });
+      linked = true;
+    }
+    var autoDone = linked && it.t ? cur >= it.t : false;
+    var done = !!platDone[it.id] || autoDone;
+    var badge = linked && it.t ? (cur + '/' + it.t) : (done ? '已达标' : '待勾');
+    return { done: done, cur: cur, linked: linked, badge: badge };
+  }
+  function platSummary() {
+    var doneN = 0, totalN = 0;
+    PLAT_SECS.forEach(function (sec) {
+      sec.items.forEach(function (it) { totalN++; if (platItemState(it).done) doneN++; });
+    });
+    return { doneN: doneN, totalN: totalN };
+  }
+  function exportBackupCode() {
+    var m = {};
+    CATS.forEach(function (c) {
+      var ids = Object.keys(c.done).map(Number);
+      if (ids.length) m[c.k] = ids;
+    });
+    var payload = { v: 1, m: m, p: platDone, f: fixes };
+    var json = JSON.stringify(payload);
+    return 'GTA6存档:' + btoa(unescape(encodeURIComponent(json)));
+  }
+  function importBackupCode(raw, replaceMode) {
+    var s = String(raw || '').trim().replace(/^GTA6存档[:：]\s*/i, '');
+    if (!s) { toast('请先粘贴存档码'); return false; }
+    var d;
+    try { d = JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { toast('存档码格式不对，请完整复制后再试'); return false; }
+    if (!d || d.v !== 1 || typeof d.m !== 'object') { toast('不是有效的 GTA6 进度存档码'); return false; }
+    if (replaceMode) {
+      CATS.forEach(function (c) { c.done = {}; });
+      platDone = {};
+    }
+    var restored = 0, touched = {};
+    Object.keys(d.m || {}).forEach(function (k) {
+      var c = CAT[k];
+      if (!c || !Array.isArray(d.m[k])) return;
+      d.m[k].forEach(function (id) { if (c.byId[id]) { c.done[id] = 1; restored++; touched[c.st.key] = c.st; } });
+    });
+    if (d.p && typeof d.p === 'object') {
+      Object.keys(d.p).forEach(function (k) { if (d.p[k]) platDone[k] = 1; });
+      savePlat();
+    }
+    if (d.f && typeof d.f === 'object') {
+      Object.keys(d.f).forEach(function (key) {
+        var f = d.f[key], c = CAT[key.split(':')[0]], s = c && c.byId[+key.split(':')[1]];
+        if (!s || !Array.isArray(f) || f.length < 4) return;
+        var ox0 = s.ox0 !== undefined ? s.ox0 : s.ox, oy0 = s.oy0 !== undefined ? s.oy0 : s.oy;
+        if (Math.abs(ox0 - f[0]) > 0.005 || Math.abs(oy0 - f[1]) > 0.005) return;
+        s.ox0 = ox0; s.oy0 = oy0; s.ox = f[2]; s.oy = f[3];
+        fixes[key] = [ox0, oy0, f[2], f[3]];
+      });
+      saveFix();
+    }
+    if (replaceMode) Object.keys(STORES).forEach(function (k) { saveStore(STORES[k]); });
+    else Object.keys(touched).forEach(function (k) { saveStore(touched[k]); });
+    updateHomeStats();
+    if (mapReady) draw();
+    renderPlat();
+    toast('已恢复 ' + restored + ' 条点位进度与白金清单');
+    return true;
+  }
+  function renderPlatList() {
+    var sm = platSummary(), pct = sm.totalN ? Math.round(sm.doneN / sm.totalN * 100) : 0;
+    var html = '<div class="pl-sum"><div class="pl-sum-top"><b class="num">' + sm.doneN + ' / ' + sm.totalN + ' 项达标</b><span class="num">' + pct + '%</span></div>' +
+      '<div class="pl-sum-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<p>对应游戏「统计 → 100% 完成度」全部 35 项硬指标。白金无必错过奖杯，地图上勾过的收集会自动同步到清单，也可点击左侧方框手动标完。</p></div>';
+    PLAT_SECS.forEach(function (sec) {
+      html += '<div class="pl-sec">' + esc(sec.t) + '</div><div class="pl-card">';
+      sec.items.forEach(function (it) {
+        var stt = platItemState(it), goK = it.go || (it.cats ? it.cats[0] : '');
+        html += '<div class="pl-it' + (stt.done ? ' done' : '') + '">' +
+          '<button type="button" class="pl-chk" data-pl-chk="' + it.id + '" aria-label="切换完成">' + (stt.done ? CHECK_SVG : '') + '</button>' +
+          '<div class="pl-mid"><b>' + esc(it.n) + '</b><small>' + esc(it.req) + '</small></div>' +
+          '<span class="pl-tag num">' + esc(stt.badge) + '</span>' +
+          (goK && CAT[goK] ? '<button type="button" class="pl-go" data-pl-go="' + (it.cats ? it.cats.join(',') : goK) + '">去地图</button>' : '') +
+        '</div>';
+      });
+      html += '</div>';
+    });
+    return html;
+  }
+  function renderPlatBackup() {
+    var code = exportBackupCode();
+    return '<div class="pl-bk"><h4>导出我的进度存档码</h4>' +
+      '<p>换手机、清理缓存、或者在网页版和小红书小工具之间同步进度时，复制下面这段存档码存到备忘录即可。</p>' +
+      '<textarea class="pl-ta" id="plOut" readonly>' + esc(code) + '</textarea>' +
+      '<div class="pl-bact"><button type="button" class="sk p" id="plCopy"><span>一键复制存档码</span></button></div></div>' +
+      '<div class="pl-bk"><h4>导入进度存档码</h4>' +
+      '<p>粘贴之前保存的「GTA6存档:...」代码。点「合并导入」会保留本机已有勾选并叠加新进度。</p>' +
+      '<textarea class="pl-ta" id="plIn" placeholder="把 GTA6存档:... 粘贴到这里"></textarea>' +
+      '<div class="pl-bact"><button type="button" class="sk o" id="plReplace"><span>覆盖本机</span></button><button type="button" class="sk p" id="plMerge"><span>合并导入</span></button></div></div>';
+  }
+  function renderPlat() {
+    var sw = $('plSw');
+    if (sw) {
+      sw.textContent = platMode === 'list' ? '备份 / 恢复' : '看 35 项清单';
+      sw.classList.toggle('on', platMode === 'backup');
+    }
+    $('plBody').innerHTML = platMode === 'list' ? renderPlatList() : renderPlatBackup();
+  }
+  function openPlat(mode) {
+    platMode = mode || 'list';
+    platOpen = true;
+    dropFollow();
+    renderPlat();
+    $('platModal').hidden = false;
+    $('plBody').scrollTop = 0;
+  }
+  function closePlat() {
+    if (!platOpen) return;
+    platOpen = false;
+    $('platModal').hidden = true;
+    updateHomeStats();
+  }
+  if ($('plBack')) $('plBack').addEventListener('click', closePlat);
+  if ($('plSw')) $('plSw').addEventListener('click', function () {
+    platMode = platMode === 'list' ? 'backup' : 'list';
+    renderPlat();
+    $('plBody').scrollTop = 0;
+  });
+  if ($('plBody')) $('plBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-pl-chk')) {
+      var id = b.getAttribute('data-pl-chk');
+      if (platDone[id]) delete platDone[id]; else platDone[id] = 1;
+      savePlat();
+      renderPlat();
+      updateHomeStats();
+    } else if (b.hasAttribute('data-pl-go')) {
+      var ks = b.getAttribute('data-pl-go').split(',');
+      closePlat();
+      routed(onlyCats)(ks);
+    } else if (b.id === 'plCopy') {
+      copyText($('plOut').value, '已复制进度存档码，可粘贴到备忘录保存');
+    } else if (b.id === 'plMerge') {
+      importBackupCode($('plIn').value, false);
+    } else if (b.id === 'plReplace') {
+      importBackupCode($('plIn').value, true);
+    }
+  });
+
   // ---------- 首页：门面中枢（实数统计、动态探索进度、精选座驾抽换、高频直达、热门攻略） ----------
   var hmTotalPts = 0, spotPool = [], spotIdx = 0;
   function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
@@ -2195,6 +2521,10 @@
       var nFind = CAT.safe.list.length - nCode - nFree;
       sp.textContent = '已开 ' + doneCount(CAT.safe) + '/' + CAT.safe.list.length + ' · ' + nCode + ' 码 · ' + nFree + ' 免密 · ' + nFind + ' 待找';
     }
+    var sm = platSummary();
+    var ps = $('hmPlatSub'), pf = $('hmPlatFill');
+    if (ps) ps.textContent = '已达标 ' + sm.doneN + ' / ' + sm.totalN + ' 项 · 支持进度码备份';
+    if (pf) pf.style.width = (sm.totalN ? Math.round(sm.doneN / sm.totalN * 100) : 0) + '%';
   }
   function spotSegs(v) {
     var h = '';
@@ -2257,9 +2587,13 @@
     if (vt && hmTotalPts) vt.textContent = 'OFFLINE · ' + Math.round(verPts / hmTotalPts * 100) + '% 多源核实';
     var tjC = window.TJ && TJ.counts ? TJ.counts() : { total: 2113, car: 549, gun: 179, ani: 236, cloth: 994, hair: 155 };
     $('hmHeroSub').textContent = CATS.length + ' 类图层 · ' + fmtNum(tjC.total) + ' 图鉴 · ' + GUIDES.length + ' 篇攻略';
-    if (CAT.safe) $('hmSafeCnt').textContent = CAT.safe.list.length + ' 个';
+    if (CAT.safe) $('hmSafeCnt').textContent = CAT.safe.list.length + '箱' + (CAT.door ? '·' + CAT.door.list.length + '门' : '');
     if (CAT.randy) $('hmRandyCnt').textContent = CAT.randy.list.length + ' 辆';
     if (CAT.mural && CAT.egg) $('hmEggCnt').textContent = CAT.mural.list.length + ' 壁画 · ' + CAT.egg.list.length + ' 彩蛋';
+    if (CAT.card && $('hmCardCnt')) $('hmCardCnt').textContent = (D.cardSets ? D.cardSets.length + '套 · ' : '') + CAT.card.list.length;
+    if (CAT.gang && $('hmGangCnt')) $('hmGangCnt').textContent = CAT.gang.list.length + ' 处';
+    if (CAT.door && $('hmDoorCnt')) $('hmDoorCnt').textContent = CAT.door.list.length + ' 处';
+    if (CAT.kenton && $('hmKentonCnt')) $('hmKentonCnt').textContent = '7船 · ' + CAT.kenton.list.length;
     $('hmAllTj').textContent = '共 ' + fmtNum(tjC.total) + ' 条 · 全部 ›';
     $('hmTjCar').textContent = tjC.car + ' 辆 · 极速排行';
     $('hmTjGun').textContent = tjC.gun + ' 把 · 伤害与店址';
@@ -2285,8 +2619,8 @@
       renderSpotlight();
     }
 
-    // 热门攻略：从真实数据里挑 4 篇最高频卡关题
-    var hotNos = [1, 4, 9, 51];
+    // 热门攻略：从真实数据里挑 4 篇最高频卡关题（白金总表、等不到电话反编译实锤、汤米传送门、粉丝粉保92665）
+    var hotNos = [68, 13, 71, 4];
     var hots = hotNos.map(function (no) { return GUIDES.filter(function (g) { return g.no === no; })[0]; }).filter(Boolean);
     if (hots.length < 4) hots = GUIDES.slice(0, 4);
     $('hmHotGuides').innerHTML = hots.map(function (g) {
@@ -2298,6 +2632,7 @@
     }).join('');
 
     $('hmSearch').addEventListener('click', openSearch);
+    if ($('hmPlatBtn')) $('hmPlatBtn').addEventListener('click', function () { openPlat('list'); });
     $('hmHeroMap').addEventListener('click', function () { dropRoute(); showTab('map'); });
     $('hmAllTj').addEventListener('click', function () { dropRoute(); showTab('tj'); });
     $('hmAllGuide').addEventListener('click', function () { dropRoute(); gOpen = null; showTab('guide'); });
