@@ -46,15 +46,64 @@
     ]
   },
   {
-    "name": "GTA6SafeCode",
+    "name": "GTA6SafeCode (mossepoch)",
     "license": "CC BY 4.0",
     "url": "https://github.com/mossepoch/gta6-safe-codes",
-    "note": "保险箱、密码门与密码线索交叉核对"
+    "note": "保险箱、密码门与密码线索交叉核对（已做中文翻译与格式适配）"
   },
   {
     "name": "JeanRopke GTAVIMap",
-    "license": "MIT / Community",
+    "license": "站点条款允许再利用其收集的地图数据（受游戏版权方权利约束）；源码复用需作者许可，未见标准开源许可声明",
     "url": "https://jeanropke.github.io/GTAVIMap/",
-    "note": "原生坐标收集品点位核对"
+    "note": "原生坐标收集品与彩蛋点位核对（仅复用点位数据，未复用源码）"
+  },
+  {
+    "name": "Open GTA 6 Map (fbritoferreira)",
+    "license": "CC BY 4.0",
+    "url": "https://github.com/fbritoferreira/gta6",
+    "note": "部分地图点位与坐标参考（CC BY 4.0，已做中文翻译与格式适配）"
+  },
+  {
+    "name": "GTA Town",
+    "license": "站方自有数据（vehicles/weapons/missions/trophies/cheats/challenges 等）适用 GTA Town Data Licence v1.1（非网站应用免费使用，署名 Source: gtatown.com；2026-12-02 前下载文件保留 CC BY 4.0）；collectibles 与 locations 属社区地图汇总数据，不在此许可下（见上游社区来源条目）；地图瓦片（tiles.gtatown.com）未见许可声明",
+    "url": "https://gtatown.com/",
+    "license_url": "https://gtatown.com/licence/data",
+    "note": "部分点位线索、服装店价核对及地图瓦片（tiles.gtatown.com）来源"
+  },
+  {
+    "name": "GTA VI Landmarks Data (gtadb.org)",
+    "license": "CC BY 4.0",
+    "url": "https://map.gtadb.org/",
+    "note": "GTA Town 社区点位快照声明的上游点位坐标来源之一（已做中文翻译与格式适配）"
+  },
+  {
+    "name": "Mapheist",
+    "license": "CC BY 4.0",
+    "url": "https://mapheist.com/en/data/",
+    "note": "GTA Town 许可页列明的社区地图上游来源之一（Data: mapheist.com, CC BY 4.0）"
+  },
+  {
+    "name": "NotHGM GTA 6 Hash Database",
+    "license": "MIT",
+    "url": "https://github.com/NotHGM/gta6-hash-database",
+    "note": "帮派作业点 100% 计数与归属核对（gang_operations.tsv）"
+  },
+  {
+    "name": "GTA6 Fits",
+    "license": "未见许可声明",
+    "url": "https://gta6fits.com/",
+    "note": "图鉴服装目录（名称、部位、角色、店铺、价格、图号）与发型目录核对"
+  },
+  {
+    "name": "GTA Fits",
+    "license": "未见许可声明",
+    "url": "https://gtafits.com/",
+    "note": "图鉴服装无水印平铺渲染图（cdn.gtafits.com / renders256）"
+  },
+  {
+    "name": "GameMapa / NiaMeowDB",
+    "license": "未见许可声明",
+    "url": "https://gamemapa.com/en/gta-6/tools/style/",
+    "note": "图鉴发型菜单、实机截图（页面署名 photo: NiaMeowDB）及服装店价核对"
   }
 ]

@@ -1,6 +1,6 @@
-/* GTA6 图鉴页：合进地图小工具的第二个页签。经典脚本，ES2017 以内。
-   对外只挂 window.TJ（show/hide/home/has/open/canBack/back/snap/restore/searchItems）；跟地图打交道只走地图挂出的 window.GTA_MAP（show/showMany/showSpots/tab/storage/isDone），
-   读 window.SAFE_DATA.overview 画小地图。接口约定见共享笔记「GTA6合包_地图图鉴接口约定_1203.md」 */
+/* 雷奥奈达图鉴页：合进地图小工具的第二个页签。经典脚本，ES5。
+   对外只挂 window.TJ（show/hide/home/has/open/canBack/back/snap/restore/searchItems）；跟地图打交道只走地图挂出的内部地图接口（show/showMany/showSpots/tab/storage/isDone），
+   读 window.SAFE_DATA.overview 画小地图。 */
 (function () {
   'use strict';
   var D = window.TJ_DATA, T = D.ui;
@@ -219,11 +219,11 @@
     return '<img class="' + c + '" src="' + AVA_J + '" alt=""/><img class="' + c + '" style="margin-left:-6px" src="' + AVA_L + '" alt=""/>';
   }
   var HERO_META = {
-    car: { img: './assets/home/bg_sunset_car.webp', tag: 'VICE GARAGE', title: '雷奥奈达车库', sub: '超跑 · 稀有定制 · 刷车点一键直达', unit: '辆' },
-    gun: { img: './assets/home/bg_night_city.webp', tag: 'ARMORY', title: '罪恶城武器库', sub: '伤害面板 · 门店标价 · 离线直查', unit: '把' },
-    ani: { img: './assets/home/bg_gator.webp', tag: 'WILDLIFE', title: '野生与传说生态', sub: '湿地巨鳄 · 传说猛兽 · 出没区域', unit: '种' },
-    cloth: { img: './assets/home/bg_neon_rose.webp', tag: 'WARDROBE', title: '罪恶城潮流衣橱', sub: '杰森 & 露西娅穿搭 · 门店标价', unit: '件' },
-    hair: { img: './assets/home/bg_beach_sun.webp', tag: 'BARBER', title: '理发店全造型', sub: '招牌造型 · 杂志同款 · 双主角切换', unit: '款' }
+    car: { img: './assets/home/bg_sunset_car.webp', tag: '载具档案', title: '雷奥奈达车库', sub: '超跑 · 稀有定制 · 刷车点一键直达', unit: '辆' },
+    gun: { img: './assets/home/bg_night_city.webp', tag: '武器库', title: '罪恶城武器库', sub: '伤害面板 · 门店标价 · 离线直查', unit: '把' },
+    ani: { img: './assets/home/bg_gator.webp', tag: '野生生态', title: '野生与传说生态', sub: '湿地巨鳄 · 传说猛兽 · 出没区域', unit: '种' },
+    cloth: { img: './assets/home/bg_neon_rose.webp', tag: '潮流衣橱', title: '罪恶城潮流衣橱', sub: '杰森 & 露西娅穿搭 · 门店标价', unit: '件' },
+    hair: { img: './assets/home/bg_beach_sun.webp', tag: '发型造型', title: '理发店全造型', sub: '招牌造型 · 杂志同款 · 双主角切换', unit: '款' }
   };
   function heroHtml(c) {
     var m = HERO_META[c] || HERO_META.car;
@@ -257,8 +257,8 @@
         '<p class="tj-foot" hidden>' + esc(T.foot_src) + '</p>' +
       '</div>' +
       '<div class="tj-det" aria-hidden="true"></div>' +
-      // 详情页的返回钮浮在左下角，拇指单手够得着；跟详情一起出现、一起收
-      '<button type="button" class="tj-fback g-back" tabindex="-1">' + ICON_BACK + '<span></span></button>';
+      '<div class="return-dock tj-actions" hidden><button type="button" class="tj-fback g-back" data-act="back">' + ICON_BACK +
+        '<span></span></button><button type="button" class="sk p" data-act="go">去地图 ↗</button></div>';
     scroller = root.querySelector('.tj-scroll');
     heroEl = root.querySelector('.tj-hero');
     bar = root.querySelector('.tj-bar');
@@ -393,7 +393,7 @@
     for (var i = from; i < to; i++) {
       var it = shown[i];
       var srTag = it.c === 'car' && it.sr && it.sr !== 'fixed' && SR_TJ[it.sr]
-        ? '<i class="tj-sr sr-' + it.sr + '">' + esc(SR_TJ[it.sr][1]) + '</i>' : '';
+        ? '<i class="tj-sr tag-status sr-' + it.sr + '">' + esc(SR_TJ[it.sr][1]) + '</i>' : '';
       html += '<button type="button" class="tj-card' + (anim ? ' tj-pre' : '') + (srTag ? ' has-sr' : '') + '" data-i="' + i + '"><span class="tj-cin">' +
         '<span class="tj-pic" style="' + picStyle(it) + '"></span>' +
         '<span class="tj-tx"><b>' + esc(it.n) + '</b><small>' + cardLine(it) + '</small>' + cardBar(it) + '</span></span>' +
@@ -464,6 +464,7 @@
       if (!b) return;
       st.chip[st.c] = b.getAttribute('data-k');
       stopAnim(); render(false); toBar();
+      chipsEl.querySelector('.on').classList.add('inked');
     });
     sortEl.addEventListener('click', function (e) {
       var b = e.target.closest('.tj-so,.tj-rcard');
@@ -471,6 +472,7 @@
       if (b.hasAttribute('data-r')) st.role[st.c] = b.getAttribute('data-r');
       else st.sort[st.c] = b.getAttribute('data-k');
       stopAnim(); render(false); toBar();
+      sortEl.querySelector('.on').classList.add('inked');
     });
     qIn.addEventListener('input', onQInput);
     qIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') qIn.blur(); });
@@ -481,7 +483,7 @@
       var it = shown[+b.getAttribute('data-i')];
       openDetail(it);
     });
-    fback.addEventListener('click', closeDetail);
+    fback.parentNode.addEventListener('click', onDetClick);
     det.addEventListener('click', onDetClick);
   }
 
@@ -523,21 +525,18 @@
     return r || fmt(T.back_list, { tab: T['tab_' + st.c] });
   }
   function syncDetBack() {
-    var b = det && det.querySelector('.tj-dback span');
-    if (b) b.textContent = detBackText();
+    if (cur) fback.lastChild.textContent = detBackText();
   }
   function detailHtml(it) {
     var catLbl = it.u ? badge(it) : '', sub = chipLabel(it.c, it.s === 'unique' ? 'unique' : it.s);
-    var hm = HERO_META[it.c] || HERO_META.car;
-    var stageBg = it.c === 'car' && it.u ? './assets/home/bg_night_car.webp' : hm.img;
     var capStyle = BIG_CAP[it.c] ? ' style="width:' + (D.cell[it.c][0] * 2 / (window.devicePixelRatio || 1) + 12).toFixed(1) + 'px"' : '';
     var dTag = T['tab_' + it.c] + (catLbl ? ' · ' + catLbl : '');
-    var h = '<div class="tj-dbar"><button type="button" class="g-back tj-dback" data-act="back">' + ICON_BACK + '<span>' + esc(detBackText()) + '</span></button><span class="tj-dcat">' + esc(dTag) + '</span></div>' +
-      '<section class="tj-stage"><img class="tj-stage-bg" src="' + stageBg + '" alt=""/><div class="tj-stage-scrim"></div><div class="tj-stage-in">' +
+    var h = '<div class="tj-dbar"><span class="tj-dcat">' + esc(dTag) + '</span></div>' +
+      '<section class="tj-stage"><div class="tj-stage-in">' +
       '<div class="tj-stage-frame' + (BIG_CAP[it.c] ? ' tj-big-cap' : '') + '"' + capStyle + '><span class="tj-pic" style="' + picStyle(it) + '"></span></div>' +
       '<div class="tj-dh"><h2>' + esc(it.n + (it.x ? T.preset_suffix : '')) + '</h2>' +
       '<p>' + (ROLES[it.c] && it.r ? roleAvaHtml(it.r, 'tj-dh-rava') : '') + (catLbl ? '<b>' + esc(catLbl) + '</b>' : '') + esc(it.u && it.s === 'unique' ? '' : sub) + (it.e ? (it.u && it.s === 'unique' ? '' : '　') + '<span class="tj-den">' + esc(it.e) + '</span>' : '') + '</p>' +
-      (it.sr && SR_TJ[it.sr] ? '<span class="tj-dh-sr sr-' + it.sr + '">' + esc(SR_TJ[it.sr][0]) + '</span>' : '') +
+      (it.sr && SR_TJ[it.sr] ? '<span class="tj-dh-sr tag-status sr-' + it.sr + '">' + esc(SR_TJ[it.sr][0]) + '</span>' : '') +
       (ownStore ? '<button type="button" class="tj-ownb' + (owned[ownKey(it)] ? ' on' : '') + '" data-act="own">' + esc(owned[ownKey(it)] ? T.owned_on : T.owned_add) + '</button>' : '') +
       '</div></div></section>';
     if (it.st) {
@@ -575,15 +574,16 @@
     det.scrollTop = y;
     det.setAttribute('aria-hidden', 'false');
     det.classList.add('show');
-    fback.lastChild.textContent = fmt(T.back_list, { tab: T['tab_' + st.c] });
-    fback.tabIndex = 0;
+    syncDetBack();
+    fback.parentNode.hidden = false;
+    fback.nextElementSibling.hidden = !canGo(it);
     var mm = det.querySelector('.tj-mm');
     if (mm) drawMini(mm, it);
   }
   function closeDetail() {
     det.classList.remove('show');
     det.setAttribute('aria-hidden', 'true');
-    fback.tabIndex = -1;
+    fback.parentNode.hidden = true;
     cur = null;
   }
   function onDetClick(e) {
@@ -649,9 +649,9 @@
         h += '<span class="tj-dot" style="left:' + (ox + p[0] / 100 * ov.w * s).toFixed(1) + 'px;top:' + (oy + p[1] / 100 * ov.h * s).toFixed(1) + 'px"></span>';
       });
     } else {
-      it.p.forEach(function (p, i) {
+      it.p.forEach(function (p) {
         var l = ox + p[0] / 100 * ov.w * s, t = oy + p[1] / 100 * ov.h * s;
-        h += '<span class="tj-pin" style="left:' + l.toFixed(1) + 'px;top:' + t.toFixed(1) + 'px;-webkit-animation-delay:' + i * 60 + 'ms;animation-delay:' + i * 60 + 'ms">' + ICON_PIN + '</span>';
+        h += '<span class="tj-pin" style="left:' + l.toFixed(1) + 'px;top:' + t.toFixed(1) + 'px">' + ICON_PIN + '</span>';
       });
     }
     if (box.hasAttribute('data-act')) h += '<b class="tj-mm-hint">' + ICON_EXPAND + esc(T.mm_open) + '</b>';
