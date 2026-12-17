@@ -98,12 +98,24 @@
     "name": "GTA Fits",
     "license": "未见许可声明",
     "url": "https://gtafits.com/",
-    "note": "图鉴服装无水印平铺渲染图（cdn.gtafits.com / renders256）"
+    "note": "图鉴服装无水印平铺渲染图（cdn.gtafits.com / renders256）及妆容目录与色卡图标（icons-v1）"
   },
   {
     "name": "GameMapa / NiaMeowDB",
     "license": "未见许可声明",
     "url": "https://gamemapa.com/en/gta-6/tools/style/",
-    "note": "图鉴发型菜单、实机截图（页面署名 photo: NiaMeowDB）及服装店价核对"
+    "note": "图鉴发型与妆容菜单、实机截图（页面署名 photo: NiaMeowDB）及服装店价核对"
+  },
+  {
+    "name": "Game8",
+    "license": "未见许可声明",
+    "url": "https://game8.co/games/GTA-6/archives/640512",
+    "note": "图鉴纹身与妆容目录及实机缩略图（img.game8.co）"
+  },
+  {
+    "name": "Dexerto",
+    "license": "未见许可声明",
+    "url": "https://www.dexerto.com/wikis/gta-6/tattoos/",
+    "note": "图鉴纹身与妆容补漏条目及实机缩略图（media.dexerto.com）"
   }
 ]

@@ -217,7 +217,7 @@
   D.counties.forEach(function (c, i) { countyName[c.id] = c.n; countyOrder[c.id] = i; });
 
   var st = {
-    county: {}, kind: {}, facets: {}, cardSet: null, hideDone: false, onlyV: false, onlyFixed: false, tab: 'home', on: {},
+    county: {}, kind: {}, facets: {}, hideDone: false, onlyV: false, onlyFixed: false, tab: 'home', on: {},
     cur: null, nav: [], navI: -1
   };
   DEFAULT_ON.forEach(function (k) { if (CAT[k]) st.on[k] = 1; });
@@ -359,8 +359,10 @@
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
   }
   var TIME_KEY = 'progress_time_v1', localT = 0;
-  var storage = null, failedReads = {}, localCommit = null;
-  var progressKeys = Object.keys(STORES).concat(PLAT_KEY, FIX_KEY);
+  var storage = null, progressReadFailed = false, localCommit = null;
+  var READ_ONLY_TIP = '这里存不了进度。点笔记里的「进入地图」，打开完整版再勾。';
+  var LEVEL_KEY = 'guide_level_v1', guideLevel = null;
+  var progressKeys = Object.keys(STORES).concat(PLAT_KEY, FIX_KEY, LEVEL_KEY);
   function loadDone() {
     return getMiniToolForClient(STORAGE_MIN, STORAGE_METHODS).then(function (mt) {
       if (!mt) return;
@@ -369,7 +371,7 @@
       progressKeys.concat(TIME_KEY, PREF_KEY, CLOUD_KEY).forEach(function (key) {
         reads = reads.then(function () { return readStorage(mt, key); }).then(function (value) {
           data[key] = value;
-          if (value === undefined && key !== PREF_KEY && key !== CLOUD_KEY) failedReads[key] = true;
+          if (value === undefined && key !== PREF_KEY && key !== CLOUD_KEY) progressReadFailed = true;
         });
       });
       return reads.then(function () { return restoreLocal(data); });
@@ -379,14 +381,13 @@
     var m = {};
     for (var k in STORES) {
       var S = STORES[k], saved = data[k];
-      if (failedReads[k]) toast('进度没读出来，这次勾选先不保存，怕盖掉原来的进度');
       if (!saved) continue;
       S.cats.forEach(function (c) { m[c.k] = S.obj ? saved[c.k] : saved; });
     }
     localCommit = data[TIME_KEY];
     if (localCommit && typeof localCommit.t === 'number') localT = localCommit.t;
     if (localCommit && localCommit.restoreEdits) openingEdits = localCommit.restoreEdits.slice();
-    var result = applyProgressPayload({ m: m, p: data[PLAT_KEY], f: data[FIX_KEY], restoreEdits: openingEdits }, false);
+    var result = applyProgressPayload({ m: m, p: data[PLAT_KEY], f: data[FIX_KEY], level: data[LEVEL_KEY] && data[LEVEL_KEY].level, restoreEdits: openingEdits }, false);
     var pref = data[PREF_KEY];
     if (pref && (!pref.on.length || pref.on.some(function (k) { return CAT[k]; }))) {
       st.on = {};
@@ -402,6 +403,7 @@
     return opening;
   }
   function progressData(key) {
+    if (key === LEVEL_KEY) return { level: guideLevel };
     if (key === PLAT_KEY) return platDone;
     if (key === FIX_KEY) return fixes;
     var S = STORES[key], data = S.obj ? {} : [];
@@ -413,16 +415,16 @@
     return data;
   }
   function saveProgress(keys, edit, restoreEdits) {
+    if (progressReadFailed) return saving;
     if (!storage) { toast('当前客户端没法存进度，关掉后勾选会清空'); return; }
     // 队列里的每批数据与时间必须来自同一次操作。恢复期间也可能再点一项。
     var stamp = localT;
     var batch = keys.map(function (key) { return { key: key, data: JSON.stringify(progressData(key)) }; });
     saving = saving.then(function () {
-      var canCommit = !Object.keys(failedReads).length;
       // 先写恢复标记，再依次落盘。中断时保留标记，不能把混合档当成完整存档。
       function writeBatch(i) {
         if (i === batch.length) {
-          if (!canCommit || (!restoreEdits && localCommit && localCommit.restoreEdits)) return;
+          if (!restoreEdits && localCommit && localCommit.restoreEdits) return;
           return getMiniToolForClient(CLOUD_MIN, CLOUD_METHODS).then(function (mt) {
             if (!mt) return;
             var commit = { t: stamp };
@@ -432,17 +434,13 @@
           });
         }
         var entry = batch[i], key = entry.key;
-        if (failedReads[key]) {
-          toast(key === FIX_KEY ? FIX_T.nosave : '进度没读出来，这次勾选不会保存');
-          return writeBatch(i + 1);
-        }
         return writeStorage(storage, key, entry.data).then(function (ok) {
           if (!ok) { toast(key === FIX_KEY ? FIX_T.nosave : '进度没保存成功'); return; }
           return writeBatch(i + 1);
         });
       }
       if (restoreEdits) localCommit = { restoreEdits: restoreEdits };
-      else if (canCommit && localCommit && localCommit.restoreEdits && edit) recordEdit(localCommit.restoreEdits, edit);
+      else if (localCommit && localCommit.restoreEdits && edit) recordEdit(localCommit.restoreEdits, edit);
       else return writeBatch(0);
       return writeStorage(storage, TIME_KEY, JSON.stringify(localCommit)).then(function (ok) {
         if (ok || !restoreEdits) return writeBatch(0);
@@ -453,12 +451,13 @@
   function savePref() {
     if (!storage) return;
     saving = saving.then(function () {
+      if (progressReadFailed) { toast(READ_ONLY_TIP); return; }
       var data = JSON.stringify({ on: onCats.map(function (c) { return c.k; }) });
       return writeStorage(storage, PREF_KEY, data);
     });
   }
   function hasLocalProg(p) {
-    return p.t > 0 || Object.keys(p.m).length || Object.keys(p.p).length || Object.keys(p.f).length;
+    return p.t > 0 || p.level || Object.keys(p.m).length || Object.keys(p.p).length || Object.keys(p.f).length;
   }
   // 同一条操作用于当场修改、查询后重放和中断恢复，只存最终选定的值。
   function recordEdit(edits, edit) {
@@ -467,6 +466,7 @@
   }
   function applyLocalEdit(edit) {
     if ('replace' in edit) return applyProgressPayload(edit, edit.replace);
+    if (edit.level) { guideLevel = edit.level; return; }
     if (edit.fix) return applyProgressPayload({ f: edit.fix }, false);
     if (edit.resetFix) return clearFix(edit.resetFix);
     var done = edit.category ? CAT[edit.category].done : platDone;
@@ -477,10 +477,12 @@
       loading.then(function () { onLocalProgressChanged(edit, keys, backup); refreshProgress(); });
       return;
     }
-    if (backup) {
-      var result = applyProgressPayload(backup, edit.replace, edit);
-      toast('已恢复 ' + result.restored + ' 条点位进度与白金清单');
-    } else applyLocalEdit(edit);
+    var result;
+    if (backup) result = applyProgressPayload(backup, edit.replace, edit);
+    else applyLocalEdit(edit);
+    if (progressReadFailed) { toast(READ_ONLY_TIP); return; }
+    if (result) toast('已恢复 ' + result.restored + ' 条点位进度与白金清单');
+    if (edit.resetFix) toast(FIX_T.reset_done);
     if (openingEdits) recordEdit(openingEdits, edit);
     localT = Math.max(Date.now(), localT + 1);
     saveProgress(keys, edit);
@@ -679,18 +681,21 @@
   // 郡和开法都能多选，一个都不勾就是全部；「特殊」单独看有收藏品或线索的保险箱
   function none(o) { return Object.keys(o).length === 0; }
   function passCounty(s) { return none(st.county) || !!st.county[s.c]; }
-  function filtering() { return !none(st.facets) || !none(st.county) || (st.on.safe && !none(st.kind)) || (st.on.card && st.cardSet !== null) || st.hideDone || st.onlyV || st.onlyFixed; }
+  function filtering() { return !none(st.facets) || !none(st.county) || (st.on.safe && !none(st.kind)) || st.hideDone || st.onlyV || st.onlyFixed; }
   function visibleIn(c, s, ignoreFoc) {
+    if (!ignoreFoc && FOC && FOC.only) return inFoc(c, s);
     var special = st.on.safe && st.kind.special;
     if (special && (c.k !== 'safe' || !s.special)) return false;
     if (c.tmp || (!ignoreFoc && inFoc(c, s)) || (st.cur && st.cur.k === c.k && st.cur.id === s.id)) return true;
     var facet = st.facets[c.k];
-    if (facet && facet.who && facet.who !== s.who) return false;
-    if (facet && facet.tag && (!s.tags || s.tags.indexOf(facet.tag) < 0)) return false;
+    if (facet) {
+      if (facet.who && !facet.who.includes(s.who)) return false;
+      if (facet.cardSet && !facet.cardSet.includes(String(s.cs))) return false;
+      if (facet.tag && (!s.tags || !facet.tag.every(function (tag) { return s.tags.includes(tag); }))) return false;
+    }
     var safeOk = c.k !== 'safe' || special || none(st.kind) || !!st.kind[s.k];
-    var cardOk = c.k !== 'card' || st.cardSet === null || s.cs === st.cardSet;
     var vehOk = !st.onlyFixed || (c.g !== 'veh' && c.k !== 'randy' && c.k !== 'order') || !s.sr || s.sr === 'fixed';
-    return passCounty(s) && safeOk && cardOk && (!st.hideDone || !c.done[s.id]) && (!st.onlyV || s.v >= 1) && vehOk;
+    return passCounty(s) && safeOk && (!st.hideDone || !c.done[s.id]) && (!st.onlyV || s.v >= 1) && vehOk;
   }
   function sortedOf(c, ignoreFoc) {
     return c.list.filter(function (s) { return visibleIn(c, s, ignoreFoc); }).sort(function (a, b) {
@@ -717,7 +722,8 @@
 
   // ---------- 地图顶栏：开着的类别 ----------
   function renderChips() {
-    var fltLabel = (st.on.card && st.cardSet !== null && D.cardSets && D.cardSets[st.cardSet]) ? D.cardSets[st.cardSet] : '筛选中';
+    var sets = st.facets.card && st.facets.card.cardSet;
+    var fltLabel = sets ? (sets.length === 1 ? D.cardSets[sets[0]] : '收藏卡 ' + sets.length + ' 套') : '筛选中';
     var html = filtering() ? '<button type="button" class="chip flt" id="chipFlt"><span>' + esc(fltLabel) + '</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '';
     html += onCats.map(function (c) {
       return '<button type="button" class="chip" data-list="' + c.k + '" aria-pressed="false">' + pinSvg(c, 15) + '<span>' + esc(c.n) + '</span><span class="num">' + c.list.length + '</span></button>';
@@ -804,9 +810,9 @@
       (pt.tags || []).forEach(function (tag) { if (tags.indexOf(tag) < 0) tags.push(tag); });
       if (pt.who) roles[pt.who] = true;
     });
-    var buttons = tags.map(function (tag) { return fb('tag', tag, tag, active.tag === tag); });
-    if (roles.j) buttons.push(fb('who', 'j', '杰森', active.who === 'j'));
-    if (roles.l) buttons.push(fb('who', 'l', '露西娅', active.who === 'l'));
+    var buttons = tags.map(function (tag) { return fb('tag', tag, tag, active.tag && active.tag.includes(tag)); });
+    if (roles.j) buttons.push(fb('who', 'j', '杰森', active.who && active.who.includes('j')));
+    if (roles.l) buttons.push(fb('who', 'l', '露西娅', active.who && active.who.includes('l')));
     return buttons.length ? '<div class="gf-row" data-layer="' + esc(c.k) + '"><span class="gf-l">' +
       esc(c.n) + '</span>' + buttons.join('') + '</div>' : '';
   }
@@ -817,11 +823,12 @@
       tot[s.cs] = (tot[s.cs] || 0) + 1;
       if (CAT.card.done[s.id]) got[s.cs] = (got[s.cs] || 0) + 1;
     });
-    var html = '<div class="gf-row gf-cards"><span class="gf-l">收藏卡套系</span>' +
-      fb('cardSet', 'all', '全部18套', st.cardSet === null);
+    var sets = st.facets.card && st.facets.card.cardSet;
+    var html = '<div class="gf-row gf-cards" data-layer="card"><span class="gf-l">收藏卡套系</span>' +
+      fb('cardSet', 'all', '全部18套', !sets);
     D.cardSets.forEach(function (nm, i) {
       if (!tot[i]) return;
-      html += fb('cardSet', String(i), nm + ' ' + (got[i] || 0) + '/' + tot[i], st.cardSet === i);
+      html += fb('cardSet', String(i), nm + ' ' + (got[i] || 0) + '/' + tot[i], sets && sets.includes(String(i)));
     });
     return html + '</div>';
   }
@@ -834,15 +841,18 @@
     if (!b) return;
     var f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
     var layer = b.parentNode.getAttribute('data-layer');
-    if (f === 'tag' || f === 'who') {
+    if (layer) {
       var selected = st.facets[layer] || {};
-      if (selected[f] === v) delete selected[f]; else selected[f] = v;
+      var group = selected[f] || [];
+      if (v === 'all') group = [];
+      else if (group.includes(v)) group.splice(group.indexOf(v), 1);
+      else group.push(v);
+      if (group.length) selected[f] = group; else delete selected[f];
       if (none(selected)) delete st.facets[layer]; else st.facets[layer] = selected;
       clearFoc();
     } else if (f === 'hide') st.hideDone = !st.hideDone;
     else if (f === 'onlyV') st.onlyV = !st.onlyV;
     else if (f === 'onlyFixed') st.onlyFixed = !st.onlyFixed;
-    else if (f === 'cardSet') st.cardSet = (v === 'all' || st.cardSet === +v) ? null : +v;
     else if (st[f][v]) delete st[f][v];
     else {
       if (f === 'kind') {
@@ -946,7 +956,7 @@
     flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(sc, FOCUS_S));
   }
   function resetFilters() {
-    st.county = {}; st.kind = {}; st.facets = {}; st.cardSet = null;
+    st.county = {}; st.kind = {}; st.facets = {};
     st.hideDone = false; st.onlyV = false; st.onlyFixed = false;
   }
   // 只看指定类别时一并解除上次筛选，保证能看到它们的全部点。
@@ -966,7 +976,7 @@
   function onlyCat(k) { onlyCats([k]); }
 
   // ---------- 攻略 ----------
-  var GUIDES = D.guides || [], gOpen = null, gChapter = null, gSearch = null;
+  var GUIDES = D.guides || [], gOpen = null, gZone = null, gSearch = null;
   var guideView = $('guideView'), gQuery = $('gQuery'), guideByNo = {};
   var guideOf = {};   // 「类别」或「类别:点 id」-> 挂在上面的攻略
   GUIDES.forEach(function (g) {
@@ -976,21 +986,44 @@
       (guideOf[key] || (guideOf[key] = [])).push(g);
     });
   });
-  function guideFor(k, id) { return (guideOf[k + ':' + id] || []).concat(guideOf[k] || []); }
+  function pointGuides(c, s) {
+    var direct = guideOf[c.k + ':' + s.id] || [], general = guideOf[c.k] || [];
+    if (!direct.length && !general.length) return '';
+    // 具体点位优先。同图层内先找标题或关键词命中，再找步骤里提到的点名。
+    var title = ptName(c, s), name = title.split(' · ')[0];
+    function relevance(g) {
+      if (g.t.indexOf(name) >= 0 || (g.kw || []).some(function (word) { return title.indexOf(word) >= 0; })) return 2;
+      return g.steps.some(function (step) { return step.indexOf(name) >= 0; }) ? 1 : 0;
+    }
+    var list = direct.concat(general.filter(function (g) { return direct.indexOf(g) < 0; })
+      .sort(function (a, b) { return relevance(b) - relevance(a) || a.no - b.no; }));
+    var rows = list.map(function (g) {
+      return '<button type="button" data-g="' + g.no + '" aria-label="' + esc(g.t) + '"><span>' +
+        esc(shortTitles[g.no] || g.t) + '</span>' + R_SVG + '</button>';
+    });
+    return '<div class="point-guides"><b>相关攻略</b>' + rows.join('') + '</div>';
+  }
   function guideGo(g) { return g.go.filter(function (x) { return CAT[x[0]]; }); }
   function goLabel(x) {
     var c = CAT[x[0]];
     return x.length > 1 ? ptName(c, c.byId[x[1]]) : c.n;
   }
-  // 列表按章分组，「全流程」放最后；组内保持数据里的顺序
-  var chapters = guideGroups();
-  function guideGroups() {
-    var by = {}, groups = [];
-    GUIDES.forEach(function (g) {
-      if (!by[g.ch]) { by[g.ch] = { ch: g.ch, badge: (g.ch.match(/\d+/) || ['全'])[0], list: [] }; groups.push(by[g.ch]); }
-      by[g.ch].list.push(g);
+  // 在原文上识别，逐段转义。长地名优先，任务名里的数字和地名不重复标记。
+  var places = window.TJ_DATA.ar.map(function (a) { return a[0]; }).sort(function (a, b) { return b.length - a.length; });
+  var names = /《[^《》\n]+》/.source + '|' + places.map(function (n) { return n.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'); }).join('|');
+  var warning = /不要|不能|千万别|切勿|务必|限时|不可逆|会错过|即错过|会失效|说法不一|无法补救/;
+  var values = /第\s*\d+\s*章|\d{1,2}:\d{2}(?:[–—~～-]\d{1,2}:\d{2})?|\$\s*\d[\d,]*(?:\.\d+)?(?:\s*万)?|\b\d{4,6}\b|\d+(?:\.\d+)?\s*(?:万美元|美元|万|小时|分钟|秒|%)/;
+  var keys = /\b[LR][123TB]\b|方向键(?:\s*[上下左右←→↑↓])?|(?:三角|方块|圆圈|交互|×\s*)键/;
+  var focus = new RegExp('(' + warning.source + ')|(' + values.source + '|' + keys.source + ')|' + names, 'g');
+  function guideText(s) {
+    var html = '', start = 0;
+    s.replace(focus, function (word, alert, value, at) {
+      if (alert && s[at - 1] === '不') return word;
+      html += esc(s.slice(start, at)) + '<mark class="' + (alert ? 'warn' : value ? 'value' : 'name') + '">' + esc(word) + '</mark>';
+      start = at + word.length;
+      return word;
     });
-    return groups.sort(function (a, b) { return (/\d/.test(a.badge) ? +a.badge : 99) - (/\d/.test(b.badge) ? +b.badge : 99); });
+    return html + esc(s.slice(start));
   }
   // 一句一行：按句号、分号断开；一句超过手机上两行（约 40 字）的，在最靠中间的逗号后换行。只换行不改字
   function gLines(t) {
@@ -1004,7 +1037,7 @@
       }
       out.push(s);
     });
-    return out.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('');
+    return out.map(function (s) { return '<p>' + guideText(s) + '</p>'; }).join('');
   }
   var CH_IMG = {
     '1': './assets/home/card_keys.webp',
@@ -1019,25 +1052,108 @@
     return CH_IMG[b] || CH_IMG['全'];
   }
   var G_PIN_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>';
-  var CH_PICKS = { '1': [9, 12], '2': [7, 8], '3': [13, 4], '4': [1, 46], '5': [51, 54], '全': [79, 93] };
-  function chapterCover(grp, inside) {
-    var title = esc(grp.ch).replace(/\s*(\d+)\s*/, '<em>$1</em>');
-    return '<span class="g-cover"><img src="' + chImg(grp.ch) + '" alt=""/>' +
-      '<strong>' + title + '</strong>' +
-      '<span class="g-count num">' + grp.list.length + ' 篇' + (inside ? '' : BACK_SVG) + '</span></span>';
+  // 热门按玩家调研中的题目排序，筛选后依次递补。
+  var zones = [
+    { name: '主线卡关', image: 'bg_beach_sun', hot: [9, 12, 26, 8, 32, 34, 13, 11, 41, 48, 45, 54, 51],
+      icon: 'M5 21V4l5-1 6 2 4-1v10l-5 1-6-2-4 1' },
+    { name: '赚钱', image: 'hero_marina', hot: [78, 1, 7, 2, 94, 55],
+      icon: 'M12 2v20 M18 7c-1-5-12-5-12 1 0 5 12 2 12 8 0 5-10 6-12 1' },
+    { name: '车', image: 'card_car_gold', hot: [28, 75, 5, 93, 81, 91, 20],
+      icon: 'M3 17v-6l3-6h12l3 6v6z M3 11h18 M6 14h1m10 0h1 M5 18v2m14-2v2' },
+    { name: '武器和格斗', image: 'bg_night_city', hot: [83, 24, 92, 59, 56],
+      icon: 'M4 4l5 1 12 13-3 3L5 9z M15 21l6-6 M4 20l6-6 M3 15l6 6 M14 8l4-4 3-1-1 4-4 4' },
+    { name: '白金和 100%', image: 'bg_twins', hot: [86, 85, 84, 68, 87],
+      icon: 'M7 3h10v7a5 5 0 0 1-10 0z M7 5H2q0 7 5 7m10-7h5q0 7-5 7 M12 15v5m-5 1h10' },
+    { name: '彩蛋和支线', image: 'bg_gator', hot: [77, 73, 74, 90, 88, 89],
+      icon: 'M4 21V11a8 8 0 0 1 16 0v10l-4-3-4 3-4-3z M9 10v2m6-2v2' },
+    { name: '新手问答', image: 'bg_neon_rose', hot: [80, 14, 58, 82, 69],
+      icon: 'M9 8a3 3 0 1 1 5 2l-2 2v1m0 3v.1 M21 11a9 9 0 0 1-9 9H3l2-4A9 9 0 1 1 21 11' }
+  ];
+  function guideIcon(path) {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
   }
-  function chapterCard(grp, i) {
-    var picks = CH_PICKS[grp.badge].map(function (no) {
-      return '<span>' + esc(guideByNo[no].t) + '</span>';
-    }).join('');
-    return '<button type="button" class="g-card" data-ch="' + i + '" data-badge="' + grp.badge + '">' +
-      chapterCover(grp, false) + '<span class="g-picks"><b>热门</b><span>' + picks + '</span></span></button>';
+  var lockIcon = guideIcon('M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3');
+  function levelName(n) { return n === 6 ? '已通关' : '第 ' + n + ' 章'; }
+  function zoneImage(zone) { return '<img src="./assets/home/' + zone.image + '.webp" alt="">'; }
+  function guideMenu() {
+    var label = !guideLevel ? '我打到第几章？' : (guideLevel === 6 ? '' : '我打到 ') + levelName(guideLevel);
+    return '<div class="strip"><strong>' + (!gZone ? '想查什么？' : zones[gZone.index].name) + '</strong>' +
+      '<button class="progress" data-filter>' + label + guideIcon('M6 9l6 6 6-6') + '</button></div>';
+  }
+  function showLevels() {
+    var buttons = [1, 2, 3, 4, 5, 6].map(function (n) {
+      return '<button data-level="' + n + '" aria-pressed="' + (guideLevel === n) + '">' + levelName(n) + '</button>';
+    });
+    $('guideBody').insertAdjacentHTML('beforeend', '<div class="veil" id="gLevels"><section class="picker" role="dialog" aria-label="章节筛选">' +
+      '<header>我打到第几章？<button data-close aria-label="关闭">×</button></header><div>' + buttons.join('') +
+      '</div><p>' + lockIcon + '选择进度后，自动折叠后续章节</p></section></div>');
+  }
+  // 分区列表用短题，详情和搜索仍使用原题。
+  var shortTitles = {
+    5: '兰迪心愿单的 19 个刷新点在哪？', 8: '凑够 15000 还卡在旅馆？', 9: '第一章的钱怎么留到下一章？',
+    12: '错过阳台冥想还能补吗？', 13: '没任务图标，也等不到电话？', 14: '怎么手动存档、防止覆盖？',
+    24: '第一章免费武器在哪？', 26: '《收工》怎么接才不会过期？', 32: '追击救护车会错过吗？',
+    41: '砸了当铺玻璃柜怎么没进度？', 48: '第四章末什么时候不能自由逛？', 54: '通关后开作弊还能存档吗？',
+    58: '过动画后长枪没了，怎么找回？', 59: '两位主角共用枪和配件吗？', 69: '各章哪些节点前要手动存档？',
+    73: '怎么触发 UFO 绑架？', 74: '地狱之门什么时候开？', 75: '怎么免费拿特拉克斯（布加迪）？',
+    77: '凌晨去哪找爬行女鬼？', 78: '帮派作业点怎么凑齐 39 处？', 80: '怎么快速原地消星？',
+    81: '前期怎么免费拿极速超跑？', 82: '1.03.1 补丁改了什么？', 83: '消音款和金色款在哪查？',
+    84: '两位主角的造型杂志在哪？', 85: '80 个挑战必须全做吗？', 86: '白金的三大门槛是什么？',
+    89: '音乐公路、黑猫仪式在哪找？', 92: '哪些据点有独特掉落？', 93: '免费和隐藏车库怎么解锁？',
+    94: '没存够 200 万影响白金吗？'
+  };
+  function guideQuestions(list) {
+    var rows = list.map(function (g, i) {
+      return '<button class="question" data-g="' + g.no + '"><i>' + guideRank(i) + '</i><span>' + esc(shortTitles[g.no] || g.t) + '</span>' + R_SVG + '</button>';
+    });
+    return rows.slice(0, 3).join('') + (rows.length <= 3 ? '' :
+      '<div class="others"><button type="button" class="others-toggle" id="gMore" aria-expanded="false" aria-controls="gOthers">展开其余 ' +
+      (rows.length - 3) + ' 篇</button><div id="gOthers" hidden>' + rows.slice(3).join('') +
+      '<button type="button" class="others-toggle" data-guide-collapse>收起其余攻略</button></div></div>');
+  }
+  function setGuideOthers(expanded) {
+    var more = $('gMore');
+    more.setAttribute('aria-expanded', String(expanded));
+    more.hidden = expanded;
+    $('gOthers').hidden = !expanded;
+  }
+  function guideDirectory() {
+    if (!gZone) return '<div class="posters">' + zones.map(function (zone, i) {
+      return '<button class="poster" data-zone="' + i + '">' + zoneImage(zone) + '<i>' + guideIcon(zone.icon) + '</i><b>' +
+        zone.name + '</b>' + (i === 0 ? '<span>第 1 – 5 章</span>' : '') + guideIcon('M9 5l7 7-7 7') + '</button>';
+    }).join('') + '</div>';
+    var zone = zones[gZone.index], hidden = 0, list = [];
+    GUIDES.forEach(function (g) {
+      if (g.zone !== zone.name) return;
+      var chapter = g.fromChapter || Number(g.ch.replace(/\D/g, ''));
+      if (guideLevel && chapter > guideLevel) hidden++;
+      else list.push(g);
+    });
+    function rank(g) {
+      var i = zone.hot.indexOf(g.no);
+      return i < 0 ? zone.hot.length + g.no : i;
+    }
+    list.sort(function (a, b) { return rank(a) - rank(b); });
+    var later = hidden ? '<div class="locked">' + lockIcon + '后续章节已折叠 · ' + hidden + ' 篇</div>' : '';
+    if (gZone.index !== 0) return '<section class="topic"><div class="banner">' + zoneImage(zone) +
+      '<b>' + zone.name + '</b><span class="hot">热门攻略</span></div>' + guideQuestions(list) + later + '</section>';
+    // 未选进度时从第一章排起；选过后，当前章在最上方。
+    var order = guideLevel ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5];
+    var active = gZone.chapter;
+    if (!active || (guideLevel && active > guideLevel)) active = guideLevel ? Math.min(guideLevel, 5) : 1;
+    return '<div class="chapters">' + order.map(function (n) {
+      var rows = list.filter(function (g) { return g.ch === levelName(n); });
+      if (!rows.length) return '';
+      var card = '<button class="g-card" data-badge="' + n + '" aria-expanded="' + (active === n) + '"><span class="g-cover">' +
+        '<img src="' + CH_IMG[n] + '" alt=""><strong>第<em>' + n + '</em>章</strong><span class="g-count num">' +
+        rows.length + ' 篇' + (active === n ? '' : BACK_SVG) + '</span></span></button>';
+      return active === n ? '<section class="topic">' + card + guideQuestions(rows) + '</section>' : card;
+    }).join('') + later + '</div>';
   }
   function guideRank(idx) { return idx < 9 ? '0' + (idx + 1) : String(idx + 1); }
-  function guideRow(o, idx) {
+  function guideRow(o) {
     // 搜索结果的名次随排序单独更新，避免名次变化时重建整行。
-    var rank = idx == null ? '' : guideRank(idx);
-    return '<button type="button" class="g-it" data-g="' + o.no + '"><span class="g-no num">' + rank + '</span><span class="mid"><b>' + esc(o.t) + '</b></span>' +
+    return '<button type="button" class="g-it" data-g="' + o.no + '"><span class="g-no num"></span><span class="mid"><b>' + esc(o.t) + '</b></span>' +
       (guideGo(o).length ? '<span class="g-pin">' + G_PIN_SVG + '含点位</span>' : '') + '<span class="ar">' + R_SVG + '</span></button>';
   }
   function renderGuideHits() {
@@ -1062,34 +1178,30 @@
   }
   function renderGuide() {
     var box = $('guideBody'), g = guideByNo[gOpen];
-    $('gChapter').hidden = !gChapter && !gSearch;
-    $('gFind').hidden = !!(gChapter || g || gSearch);
+    $('gChapter').hidden = !gSearch;
+    $('gFind').hidden = !!(g || gSearch);
+    $('gHome').hidden = !gZone;
+    guideView.classList.toggle('directory', !g && !gSearch);
     $('gInput').hidden = !gSearch;
     var term = gSearch ? gSearch.term : '';
     $('gX').hidden = !term;
     if (gQuery.value !== term) gQuery.value = term;
     if (gSearch) { renderGuideHits(); return; }
     box.classList.remove('searching');
-    if (gChapter) {
-      $('gChapterTitle').textContent = gChapter.ch + ' · ' + gChapter.list.length + ' 篇';
-      box.innerHTML = '<section class="g-card" data-badge="' + gChapter.badge + '">' +
-        chapterCover(gChapter, true) + gChapter.list.map(guideRow).join('') + '</section>';
-      return;
-    }
     if (!g) {
-      gOpen = null;
-      box.innerHTML = chapters.map(chapterCard).join('');
+      box.innerHTML = guideMenu() + guideDirectory();
       return;
     }
     var go = guideGo(g);
     // 前置里写着「说法不一」的，整段挪进「注意」放第一条，不当前置条件；文字原样
     var shaky = g.need.indexOf('说法不一') >= 0, notes = shaky ? [g.need].concat(g.notes) : g.notes;
     box.innerHTML = '<div class="return-dock g-bar"><button type="button" class="g-back" id="gBack">' + BACK_SVG + '<span></span></button></div>' +
-      '<div class="g-d"><header class="g-dhero"><img src="' + chImg(g.ch) + '" alt=""/><div class="g-dhero-scrim"></div><span class="g-ch">' + esc(g.ch) + '</span><h2>' + esc(g.t) + '</h2></header>' +
+      '<div class="g-d"><header class="g-dhero"><img src="' + chImg(g.ch) + '" alt=""/><div class="g-dhero-scrim"></div><span class="g-ch">' + esc(g.zone) + ' / ' + esc(g.ch) + '</span><h2>' + esc(g.t) + '</h2></header>' +
+      '<section class="walk">' +
       (shaky ? '' : '<div class="g-need"><b>前置</b><div>' + gLines(g.need) + '</div></div>') +
-      '<div class="g-h">怎么做</div><ol class="g-steps">' + g.steps.map(function (t, i) { return '<li><i>' + (i + 1) + '</i><div>' + gLines(t) + '</div></li>'; }).join('') + '</ol>' +
+      '<ol class="g-steps">' + g.steps.map(function (t, i) { return '<li><i>' + (i + 1) + '</i><div>' + gLines(t) + '</div></li>'; }).join('') + '</ol>' +
       (notes.length ? '<div class="g-note"><div class="g-nh">注意</div><ul>' + notes.map(function (t) { return '<li>' + gLines(t) + '</li>'; }).join('') + '</ul></div>' : '') +
-      (go.length ? '<div class="g-go">' + go.map(function (x, i) {
+      '</section>' + (go.length ? '<div class="g-go">' + go.map(function (x, i) {
         return '<button type="button" class="sk p" data-go="' + i + '"><span>地图上看' + esc(goLabel(x)) + '</span></button>';
       }).join('') + '</div>' : '') + '</div>';
   }
@@ -1099,6 +1211,7 @@
   guideView.addEventListener('scroll', syncGuideTop);
   $('gTop').addEventListener('click', function () { guideView.scrollTop = 0; });
   $('gChapterBack').addEventListener('click', routeBack);
+  $('gHome').addEventListener('click', routeBack);
   // 空词也在搜索页，点入口时就记下目录位置。改词、清空都留在这一层。
   var startGuideSearch = routed(function () {
     openGuide(null, null, 0, { term: gQuery.value });
@@ -1115,19 +1228,49 @@
     guideView.scrollTop = 0;
     syncGuideTop();
   });
-  function openGuide(no, chapter, y, search) {
+  function openGuide(no, zone, y, search, expanded) {
     gSearch = search || null;
     gOpen = no;
-    gChapter = chapter || null;
+    gZone = zone || null;
     showTab('guide');
+    if (expanded && $('gMore')) setGuideOthers(true);
     guideView.scrollTop = y || 0;
     syncGuideTop();
   }
   $('guideBody').addEventListener('click', function (e) {
+    if (e.target.id === 'gLevels') { e.target.remove(); return; }
     var b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'gBack') { routeBack(); return; }
-    if (b.hasAttribute('data-ch')) { routed(openGuide)(null, chapters[+b.getAttribute('data-ch')]); return; }
+    if (b.hasAttribute('data-filter')) { showLevels(); return; }
+    if (b.hasAttribute('data-close')) { $('gLevels').remove(); return; }
+    if (b.hasAttribute('data-level')) {
+      onLocalProgressChanged({ level: +b.dataset.level }, [LEVEL_KEY]);
+      if (gZone) gZone.chapter = null;
+      renderGuide();
+      guideView.scrollTop = 0;
+      return;
+    }
+    if (b.hasAttribute('data-zone')) { routed(openGuide)(null, { index: +b.dataset.zone }); return; }
+    if (b.hasAttribute('data-badge')) {
+      gZone.chapter = +b.dataset.badge;
+      renderGuide();
+      $('guideBody').querySelector('.topic').scrollIntoView();
+      return;
+    }
+    if (b.id === 'gMore') {
+      var focused = document.activeElement === b;
+      setGuideOthers(true);
+      if (focused) $('gOthers').firstElementChild.focus();
+      return;
+    }
+    if (b.hasAttribute('data-guide-collapse')) {
+      setGuideOthers(false);
+      var more = $('gMore');
+      more.focus();
+      more.scrollIntoView(false);
+      return;
+    }
     if (b.hasAttribute('data-g')) { routed(openGuide)(+b.getAttribute('data-g')); return; }
     if (b.hasAttribute('data-go')) routed(function () {
       var g = guideByNo[gOpen];
@@ -1679,7 +1822,8 @@
         $('mapState').innerHTML = '';
         if (mv.hidden) { needFit = true; return; }
         fitMap();
-        if (st.cur) focusCur();
+        if (FOC && FOC.only) frameAll(pointsForRefs(FOC.refs));
+        else if (st.cur) focusCur();
         else if (pendingFrame) { var pf = pendingFrame; pendingFrame = null; frameCats(pf); }
       });
     });
@@ -1795,7 +1939,6 @@
     if (!s || s.ox0 === undefined) return;
     onLocalProgressChanged({ resetFix: key }, [FIX_KEY]);
     fixShow = null;
-    toast(FIX_T.reset_done);
     renderCard(0);
     placeMark();
     focusCur();
@@ -1900,7 +2043,7 @@
       '<span class="sc-near-d num">约 ' + fmtDist(near.m) + ' →</span></button>' : '';
     var key = fixKey(), fixBox = '';
     if (fixes[key]) {
-      fixBox = '<div class="sc-fix"><p class="fx-mine">' + (fixShow === key ? FIX_T.saved : FIX_T.mine) + '</p>' +
+      fixBox = '<div class="sc-fix"><p class="fx-mine">' + (fixShow === key && !progressReadFailed ? FIX_T.saved : FIX_T.mine) + '</p>' +
         (fixShow === key ? '<p class="fx-lbl">' + FIX_T.code_lbl + '</p><p class="fx-code">' + esc(fixCode(c, s, key)) + '</p>' : '') +
         '<div class="fx-act">' + (fixShow === key ? '' : '<button type="button" class="sk o" id="bFixShow"><span>' + FIX_T.show + '</span></button>') +
         '<button type="button" class="sk o" id="bFixReset"><span>' + FIX_T.reset + '</span></button></div></div>';
@@ -1916,7 +2059,7 @@
       (isVault && s.contents ? '<p class="d-contents">' + (c.k === 'door' ? '门内奖励：' : '箱里有：') + esc(s.contents) + '</p>' : '') +
       (tags ? '<div class="sc-tags">' + tags + '</div>' : '') +
       (clue ? '<p class="d-clue' + (s.t ? ' is-box' : '') + (clueWarn ? ' is-warn' : '') + '">' + clue + '</p>' : '') +
-      guideFor(c.k, s.id).map(function (g) { return '<button type="button" class="d-guide" data-g="' + g.no + '"><i>攻略</i>' + esc(g.t) + ' ›</button>'; }).join('') +
+      pointGuides(c, s) +
       ((c.tmp ? c.back : window.TJ && TJ.has(c.k, s)) ? '<button type="button" class="d-guide d-tj" id="bTj">看图鉴 ›</button>' : '') +
       nearHtml + '<div class="stats">' + stc('区域', esc(s.a)) + vCell + '</div>' + fixBox +
       '<p class="sc-hint">' + (n > 1 ? '左右滑卡片换一个 · ' : '') + hint + (c.tmp ? '' : ' · ' + c.doneWord + ' ' + doneCount(c) + ' 个') + '</p>' +
@@ -2098,8 +2241,10 @@
   var srch = $('srch'), sIn = $('sIn'), sRes = $('sRes'), sEmpty = $('sEmpty'), sList = $('sList'), sOpenNow = false, sIdx = null;
   var PY = {};
   (function () {
-    var h = (D.py || ['', ''])[0], l = (D.py || ['', ''])[1];
-    for (var i = 0; i < h.length; i++) PY[h[i]] = l[i];
+    [D.py, window.TJ_DATA && window.TJ_DATA.py].forEach(function (src) {
+      var h = (src || ['', ''])[0], l = (src || ['', ''])[1];
+      for (var i = 0; i < h.length; i++) if (!PY[h[i]]) PY[h[i]] = l[i];
+    });
   })();
   var PUNCT = /[\s·・'’‘"“”.,，。:：;；!！?？\-—_/\\()（）《》【】#&+|~]+/g;
   // 全角转半角、转小写、去掉空格和标点
@@ -2486,12 +2631,15 @@
 
   // ---------- 给图鉴用的入口（地图图鉴合包接口约定） ----------
   function ensureOn(k) { if (!st.on[k]) { st.on[k] = 1; onChanged(); } }
+  function pointsForRefs(refs) {
+    return refs.map(function (r) { return CAT[r[0]].byId[r[1]]; });
+  }
   // 一条图鉴对多个点（同一辆车好几个刷车点，可能跨图层）：全部点亮，第一个出卡，翻页只在这几个点之间翻，镜头框住全部
-  function showMany(refs, n) {
+  function showMany(refs, n, only) {
     clearFoc();
     refs = refs.filter(function (r) { return CAT[r[0]] && CAT[r[0]].byId[r[1]]; });
     if (!refs.length) return;
-    if (n) setFoc(n, refs);
+    if (n) setFoc(n, refs, only);
     refs.forEach(function (r) { ensureOn(r[0]); });
     var k = refs[0][0];
     if (refs.length === 1) { selectPt(k, refs[0][1]); return; }
@@ -2504,7 +2652,7 @@
     if (st.tab !== 'map') showTab('map');
     renderCard(0);
     placeMark();
-    frameAll(refs.map(function (r) { return CAT[r[0]].byId[r[1]]; }));
+    frameAll(pointsForRefs(refs));
   }
   // 镜头框住这几个点（带圈的连圈一起框）
   function frameAll(pts) {
@@ -2573,8 +2721,8 @@
   // ---------- 正在看：从图鉴跳过来的那条，点一直亮着、其余压暗；关卡片不清，点顶上小条的 ✕、再跳一条、按返回回图鉴才清 ----------
   var FOC = null, focBar = $('focBar');
   function inFoc(c, s) { return !!(FOC && FOC.set[c.k + ':' + s.id]); }
-  function setFoc(n, refs) {
-    FOC = { refs: refs, set: {} };
+  function setFoc(n, refs, only) {
+    FOC = { refs: refs, set: {}, only: only };
     refs.forEach(function (r) { FOC.set[r[0] + ':' + r[1]] = 1; });
     focBar.querySelector('b').textContent = n;
     focBar.hidden = false;
@@ -2593,7 +2741,7 @@
   function routeLabel(s) {
     if (s.search || (s.g && s.g.search)) return '搜索';
     if (s.plat) return '白金清单';
-    return s.g && s.g.chapter ? s.g.chapter.ch : PAGE_N[s.tab];
+    return PAGE_N[s.tab];
   }
   function snapPage() {
     var s = { tab: st.tab, search: sOpenNow };
@@ -2602,17 +2750,19 @@
     } else if (st.tab === 'map') {
       s.v = { x: view.x, y: view.y, s: view.s };
       s.cur = st.cur && !card.hidden ? { k: st.cur.k, id: st.cur.id } : null;
+      if (s.cur) s.cardY = card.scrollTop;
       s.nav = st.nav; s.navI = st.navI;
       s.foc = FOC; s.focN = focBar.querySelector('b').textContent; s.tmp = TMP;
     } else if (st.tab === 'tj') s.tj = window.TJ && TJ.snap ? TJ.snap() : null;
-    else s.g = { open: gOpen, chapter: gChapter, search: gSearch, y: guideView.scrollTop };
+    else s.g = { open: gOpen, zone: gZone, search: gSearch, y: guideView.scrollTop,
+      expanded: !!$('guideBody').querySelector('#gMore[aria-expanded="true"]') };
     if (platOpen) s.plat = { mode: platMode, y: $('plBody').scrollTop };
     return s;
   }
   function routed(fn) {
     return function () {
       var s = snapPage(), r = fn.apply(this, arguments);
-      var guideChanged = s.g && (s.g.open !== gOpen || s.g.chapter !== gChapter || s.g.search !== gSearch);
+      var guideChanged = s.g && (s.g.open !== gOpen || s.g.zone !== gZone || s.g.search !== gSearch);
       if (s.search || st.tab !== s.tab || guideChanged || (s.plat && !platOpen)) { ROUTE.push(s); syncBack(); }
       return r;
     };
@@ -2622,9 +2772,11 @@
     stopFly();
     clearFoc();
     if (s.tmp) { TMP = s.tmp; CAT[TMP.k] = TMP; }
-    if (s.foc) setFoc(s.focN, s.foc.refs);
+    if (s.foc) setFoc(s.focN, s.foc.refs, s.foc.only);
     st.nav = s.nav; st.navI = s.navI;
-    if (s.cur && CAT[s.cur.k] && CAT[s.cur.k].byId[s.cur.id]) { st.cur = s.cur; renderCard(0); } else closeCard();
+    if (s.cur && CAT[s.cur.k] && CAT[s.cur.k].byId[s.cur.id]) {
+      st.cur = s.cur; renderCard(0);
+    } else closeCard();
     placeMark();
     if (mapReady) { view.s = s.v.s; view.x = s.v.x; view.y = s.v.y; clampView(); frame(); }
   }
@@ -2635,13 +2787,15 @@
     if (s.tab === 'home') { showTab('home'); $('homeView').scrollTop = s.hy || 0; }
     else if (s.tab === 'map') { showTab('map'); restoreMap(s); }
     else if (s.tab === 'tj') { showTab('tj'); if (window.TJ && TJ.restore) TJ.restore(s.tj); }
-    else openGuide(s.g.open, s.g.chapter, s.g.y, s.g.search);
+    else openGuide(s.g.open, s.g.zone, s.g.y, s.g.search, s.g.expanded);
     if (s.search) openSearch(true);
     if (s.plat) {
       openPlat(s.plat.mode);
       $('plBody').scrollTop = s.plat.y || 0;
     }
     syncBack();
+    // 返回栏决定点位卡可用高度，先恢复底栏再定位到刚才打开的攻略。
+    if (s.cur) card.scrollTop = s.cardY;
   }
   // 跨页返回占用底部导航的位置，纠错和选点等临时层优先。
   function syncBack() {
@@ -2679,6 +2833,7 @@
   // 系统返回触发 popstate 就退最上面一层。层全退完把这条记录收回，再按返回交给容器
   var histOn = false, histSkip = 0;
   function topLayer() {
+    if (st.tab === 'guide' && $('gLevels')) return function () { $('gLevels').remove(); };
     if (!$('lists').hidden) return closeLists;
     if (sOpenNow) return closeSearch;
     if (platOpen) return closePlat;
@@ -2730,7 +2885,7 @@
         { id: 'smash_34', n: '打砸抢店面', req: '34 / 35 处（地图联动）', cats: ['smash'], t: 34 },
         { id: 'holdup_50', n: '便利店街头抢劫', req: '50 家', t: 50 },
         { id: 'race_30', n: '赢下独特竞速赛事', req: '30 / 40 场（地图联动）', cats: ['race'], t: 30 },
-        { id: 'race_chal', n: '竞速挑战金牌', req: '10 / 13 枚', go: 'race', t: 10 },
+        { id: 'race_chal', n: '竞速挑战金牌', req: '10 / 13 枚', go: 'race', raceName: / (?:Trial|Stunt Run)$/, t: 10 },
         { id: 'range_42', n: '武装国度靶场全金牌', req: '42 / 42 关', go: 'shop_gun', t: 42 }
       ]
     },
@@ -2741,9 +2896,9 @@
         { id: 'fence_bills', n: '销赃标记钞票达标', req: '累计 $250,000', go: 'fence' },
         { id: 'fence_cars', n: '销赃载具达标', req: '累计 $200,000', go: 'randy' },
         { id: 'chal_70', n: '游戏内挑战完成', req: '70 / 80 项', t: 70 },
-        { id: 'arcade_4', n: '游玩 4 款不同街机小游戏', req: '4 / 4 款', go: 'minigame', t: 4 },
-        { id: 'pool_5', n: '台球击败 5 名对手', req: '5 / 7 人', go: 'minigame', t: 5 },
-        { id: 'golf_2', n: '游玩 2 处迷你高尔夫', req: '2 / 3 处', go: 'minigame', t: 2 },
+        { id: 'arcade_4', n: '游玩 4 款不同街机小游戏', req: '4 / 4 款', go: 'minigame', pointName: /^街机(?:机台)?(?: · |$)/, t: 4 },
+        { id: 'pool_5', n: '台球击败 5 名对手', req: '5 / 7 人', go: 'minigame', pointName: /^台球桌(?: · |$)/, t: 5 },
+        { id: 'golf_2', n: '游玩 2 处迷你高尔夫', req: '2 / 3 处', go: 'minigame', pointName: /^迷你高尔夫 · /, t: 2 },
         { id: 'brett_15', n: '布雷特狩猎清单', req: '15 项（含传说动物）', go: 'legend', t: 15 }
       ]
     },
@@ -2767,7 +2922,10 @@
       ]
     }
   ];
-  var platOpen = false, platMode = 'list';
+  var platOpen = false, platMode = 'list', platById = {};
+  PLAT_SECS.forEach(function (sec) {
+    sec.items.forEach(function (it) { platById[it.id] = it; });
+  });
   function countDoneCardSets() {
     if (!CAT.card) return 0;
     var tot = {}, got = {}, done = 0;
@@ -2804,6 +2962,7 @@
       if (ids.length) m[c.k] = ids;
     });
     var payload = { v: 1, m: m, p: Object.assign({}, platDone), f: Object.assign({}, fixes) };
+    if (guideLevel) payload.level = guideLevel;
     if (includeT) payload.t = localT;
     return payload;
   }
@@ -2851,6 +3010,11 @@
       platDone = {};
       Object.keys(fixes).forEach(clearFix);
     }
+    // 旧码不含章节。合并云档时优先保留本机选择，手动导入以码中的选择为准。
+    if (Number.isInteger(d.level) && d.level >= 1 && d.level <= 6) {
+      if (replaceMode || imported || !guideLevel) guideLevel = d.level;
+      if (imported) imported.level = d.level;
+    }
     var restored = 0;
     Object.keys(d.m || {}).forEach(function (k) {
       var c = CAT[k];
@@ -2895,6 +3059,7 @@
     if (mapReady) draw();
     if (st.cur && !card.hidden) renderCard(0);
     if (platOpen) renderPlat();
+    if (st.tab === 'guide' && !gSearch && !gOpen) renderGuide();
     if (!$('lists').hidden) renderLists();
   }
   function importBackupCode(raw, replaceMode) {
@@ -2920,7 +3085,7 @@
           '<button type="button" class="pl-chk" data-pl-chk="' + it.id + '" aria-label="切换完成" aria-pressed="' + stt.done + '">' + (stt.done ? CHECK_SVG : '') + '</button>' +
           '<div class="pl-mid"><b>' + esc(it.n) + '</b><small>' + esc(it.req) + '</small></div>' +
           '<span class="pl-tag num">' + esc(stt.badge) + '</span>' +
-          (goK && CAT[goK] ? '<button type="button" class="pl-go" data-pl-go="' + (it.cats ? it.cats.join(',') : goK) + '">去地图</button>' : '') +
+          (goK && CAT[goK] ? '<button type="button" class="pl-go" data-pl-go="' + it.id + '">去地图</button>' : '') +
         '</div>';
       });
       html += '</div>';
@@ -3000,8 +3165,16 @@
       $('plBody').querySelector('[data-pl-chk="' + id + '"]').classList.add('stamped');
       updateHomeStats();
     } else if (b.hasAttribute('data-pl-go')) {
-      var ks = b.getAttribute('data-pl-go').split(',');
-      routed(function () { closePlat(); onlyCats(ks); })();
+      var it = platById[b.getAttribute('data-pl-go')];
+      routed(function () {
+        closePlat();
+        if (it.pointName || it.raceName) {
+          var refs = CAT[it.go].list.filter(function (s) {
+            return it.pointName ? it.pointName.test(s.n) : it.raceName.test(s.e);
+          }).map(function (s) { return [it.go, s.id]; });
+          showMany(refs, it.n, true);
+        } else onlyCats(it.cats || [it.go]);
+      })();
     } else if (b.id === 'plCopy') {
       copyText(b, $('plOut').value, '已复制进度存档码，可粘贴到备忘录保存');
     } else if (b.id === 'plMerge') {
@@ -3166,7 +3339,7 @@
     });
     $('treasures').innerHTML = tiles.slice(0, 4).join('');
     $('moreTreasures').innerHTML = tiles.slice(4).join('');
-    var tjC = window.TJ && TJ.counts ? TJ.counts() : { total: 2113, car: 549, gun: 179, ani: 236, cloth: 994, hair: 155 };
+    var tjC = window.TJ && TJ.counts ? TJ.counts() : { total: 2701, car: 584, gun: 192, ani: 236, cloth: 994, hair: 155, tat: 477, mk: 63 };
     $('hmHeroSub').textContent = CATS.length + ' 类图层 · ' + fmtNum(tjC.total) + ' 图鉴 · ' + GUIDES.length + ' 篇攻略';
     $('searchStats').textContent = $('hmHeroSub').textContent + ' · 支持直接搜密码';
     $('hmAllTj').textContent = '共 ' + fmtNum(tjC.total) + ' 条 · 全部 ›';
@@ -3175,6 +3348,8 @@
     $('hmTjAni').textContent = tjC.ani + ' 种';
     $('hmTjCloth').textContent = tjC.cloth + ' 件';
     $('hmTjHair').textContent = tjC.hair + ' 款';
+    if ($('hmTjTat')) $('hmTjTat').textContent = tjC.tat + ' 款';
+    if ($('hmTjMk')) $('hmTjMk').textContent = tjC.mk + ' 款 · 13 家沙龙与杂志造型';
     $('hmAllGuide').textContent = '全部 ' + GUIDES.length + ' 篇 ›';
 
     if (window.TJ && TJ.pickThumb) {
@@ -3186,6 +3361,10 @@
       if (tCloth) $('hmClothPic').setAttribute('style', TJ.picStyle(tCloth));
       var tHair = TJ.pickThumb('hair', '');
       if (tHair) $('hmHairPic').setAttribute('style', TJ.picStyle(tHair));
+      var tTat = TJ.pickThumb('tat', 'butterfly');
+      if (tTat && $('hmTatPic')) $('hmTatPic').setAttribute('style', TJ.picStyle(tTat));
+      var tMk = TJ.pickThumb('mk', '夕阳红晕');
+      if (tMk && $('hmMkPic')) $('hmMkPic').setAttribute('style', TJ.picStyle(tMk));
     }
 
     if (window.TJ && TJ.spotlightPool) {
@@ -3272,7 +3451,9 @@
   initHome();
   showTab('home');
   getMiniToolForClient(SHARE_MIN, ['share']).then(initShareBtn);
-  fitTop().then(function () {
+  var loading = loadDone(), saving = loading;
+  Promise.all([fitTop(), loading]).then(function () {
+    if (progressReadFailed) { dropFollow(); return; }
     // 位置定下来再显示提示、画箭头；只画这一次，播完摘掉动画类，切页回来不重播
     var fo = $('follow');
     if (!fo) return;
@@ -3281,7 +3462,6 @@
     arrow.classList.add('draw');
     arrow.addEventListener('animationend', function () { arrow.classList.remove('draw'); });
   });
-  var loading = loadDone(), saving = loading;
   loading.then(function (opening) {
     loading = null;
     labels = null;

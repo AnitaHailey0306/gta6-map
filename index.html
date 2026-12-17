@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
+<meta name="version" content="1.8.1" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>雷奥奈达地图（给他最好的爱）</title>
 <link rel="preload" as="image" href="./assets/sunset-scout.webp" />
@@ -123,7 +124,7 @@ button,.s-field,.pl-ta,.tj-q,.tj-mm[data-act]{transition:var(--tap)}
 button.g-card,.sbar,.map-btn,.s-field,.tj-q{--push:2px;--down-shadow:var(--sh-press)}
 .tj-card{--push:2px}
 #hmHeroMap,.s-hot button,.hm-shuf,.hm-sgo,.sc-near,.d-copy,.d-guide,.sc-nav button,.chip:not(.flt),.only,.list-code,.gf,
-.tj-chip.on,.tj-so.on,.tj-rcard.on,.tj-ownb,.tj-shop,.pl-go,.s-row.category,#gpFilters,#listTabs [aria-pressed=true]{--down-shadow:var(--sh-press)}
+.tj-ownb,.tj-shop,.pl-go,.s-row.category,#gpFilters,#listTabs [aria-pressed=true]{--down-shadow:var(--sh-press)}
 .s-x,.tj-qx{--push:1px;--down-shadow:none}
 .hm-plat-go,.tj-cin{transition:box-shadow var(--dur-press) var(--ease)}
 @media not all and (prefers-reduced-motion:reduce){
@@ -189,6 +190,7 @@ svg{display:block;overflow:visible}
 .mode-guide .brand:after{content:"通关攻略"}
 .mode-map .top{padding:var(--top) 0 0}
 .mode-map .chips{margin:0;width:calc(var(--cap-left,100%) - var(--sp-3));scroll-padding-right:17px;-webkit-mask-image:linear-gradient(to left,transparent,var(--c-ink) 17px)}
+@supports not (scroll-padding-right:17px){.mode-map .chips{padding-right:17px}}
 .view::-webkit-scrollbar,.tj-scroll::-webkit-scrollbar,.tj-det::-webkit-scrollbar,.sel-card::-webkit-scrollbar,.pl-body::-webkit-scrollbar,.s-res::-webkit-scrollbar,.gp-list::-webkit-scrollbar,.pp-list::-webkit-scrollbar{display:none}
 /* 关注提示：在首页顶部、紧贴小红书胶囊下沿，箭头指向胶囊里的「…」；切页或点击后摘掉 */
 .follow{display:flex;justify-content:flex-end;padding-right:calc(var(--tip-r,28px) - 28px);visibility:hidden;font-size:var(--fs-xs);line-height:18px;color:var(--c-ink);font-weight:var(--fw-bold);margin-bottom:2px;position:absolute;top:4px;z-index:2;right:9px}
@@ -312,9 +314,9 @@ svg{display:block;overflow:visible}
 /* 头像另占一行，避免挡住造型 */
 .hm-mini-avas{display:flex;justify-content:center;margin:4px auto 0}
 .hm-mini-avas img{width:18px;height:18px;border-radius:50%;object-fit:cover;border:var(--bd-mid)}
-.hm-mini-avas img:last-child{margin-left:-6px}
+.hm-mini-avas img+img{margin-left:-6px}
 
-/* 全量图鉴 2 + 3 视觉宫格 */
+/* 全量图鉴 2 + 5 视觉宫格 */
 .hm-tj2{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;margin-bottom:10px}
 .hm-tjbig,.hm-tjsm{width:100%;min-width:0;padding:6px;text-align:center;background:var(--c-surface);border:var(--bd-heavy);box-shadow:var(--sh-card);border-radius:var(--r-lg)}
 .hm-tjbig > img{display:block;width:100%;height:80px;object-fit:cover}
@@ -326,14 +328,19 @@ svg{display:block;overflow:visible}
 .hm-ttx b{display:block;font-size:var(--fs-body);font-weight:var(--fw-bold);color:var(--c-ink);line-height:1.2}
 .hm-ttx small{display:block;margin-top:2px;font-size:var(--fs-xs);color:var(--c-ink-dim)}
 
-.hm-tj3{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:9px}
+.hm-tj3{display:grid;grid-template-columns:repeat(2,1fr);grid-gap:9px}
 .hm-tjsm{display:flex;align-items:center;flex-direction:column}
 .hm-smbox{width:100%;height:90px;margin-bottom:6px}
 .hm-gun-pic,.hm-smpic{display:block;width:100%;background-repeat:no-repeat}
-/* 发型格 120×160，服装格为正方形。限宽套在外层，百分比高度始终跟随单格。 */
+/* 发型格 120×160，服装与纹身格为正方形。限宽套在外层，百分比高度始终跟随单格。 */
 .hm-cell{display:block;width:100%;max-width:176px}
 [data-hm-tj="hair"] .hm-cell{max-width:66px}
-[data-hm-tj="cloth"] .hm-cell{max-width:88px}
+[data-hm-tj="cloth"] .hm-cell,[data-hm-tj="tat"] .hm-cell,[data-hm-tj="mk"] .hm-cell{max-width:88px}
+.hm-tjsm-wide{grid-column:1/-1;flex-direction:row;text-align:left;padding:6px 12px 6px 6px}
+.hm-tjsm-wide .hm-smbox{width:64px;height:64px;flex:none;margin:0 12px 0 0;overflow:hidden}
+.hm-tjsm-wide .hm-cell{max-width:64px}
+.hm-tjsm-wide .hm-wtx{flex:1;min-width:0}
+.hm-tjsm-wide .hm-mini-avas{flex:none;margin-left:8px}
 .hm-tjsm b{display:block;font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--c-ink);line-height:1.2}
 .hm-tjsm small{display:block;margin-top:2px;font-size:var(--fs-xs);color:var(--c-ink-dim)}
 
@@ -347,8 +354,9 @@ svg{display:block;overflow:visible}
 .hm-gt{flex:1;min-width:0;font-size:var(--fs-body);font-weight:var(--fw-bold);color:var(--c-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-gar{flex:none;margin-left:6px;color:var(--c-ink-dim)}
 
-/* ======================== 攻略页（大章节卡） ======================== */
+/* ======================== 攻略页（分区海报） ======================== */
 #guideView{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:0 var(--gut) 72px}
+#guideView.directory{margin-bottom:calc(var(--search-h) + 2 * var(--search-gap));padding-bottom:8px}
 #guideBody.searching{min-height:100%;overflow-anchor:none;display:flow-root}
 #gChapter,.mode-guide #gChapter:not([hidden])+.brand{display:none}
 .mode-guide #gChapter{display:flex;align-items:center;height:46px;font-size:var(--fs-h3)}
@@ -364,9 +372,9 @@ svg{display:block;overflow:visible}
 .sticker{padding:2px 6px;font-size:var(--fs-xs)}
 .g-dhero h2,.tj-hero-bot h2,.s-banner-tx b{text-shadow:var(--sh-tag);font-weight:var(--fw-black)}
 
-/* 图上只放章名和篇数，下沿留白读题。章节页沿用同一张封面。 */
+/* 主线章节封面与搜索列表 */
 .g-card{--accent:var(--c-yellow);display:block;width:100%;margin-top:var(--sp-4);text-align:left;border-radius:var(--r-lg);background:var(--c-surface);box-shadow:var(--sh-card);overflow:hidden;border:var(--bd-heavy)}
-.g-card[data-badge="2"],.g-card[data-badge="全"]{--accent:var(--c-ice)}
+.g-card[data-badge="2"]{--accent:var(--c-ice)}
 .g-card[data-badge="3"]{--accent:var(--c-go)}
 .g-card[data-badge="4"]{--accent:var(--c-hot)}
 .g-cover{display:block;position:relative;height:140px;overflow:hidden;background:var(--c-ink);border-bottom:var(--bd-heavy)}
@@ -377,17 +385,11 @@ svg{display:block;overflow:visible}
 .g-cover:after{background:var(--dots) 0 0/5px 5px;-webkit-mask-image:linear-gradient(55deg,black,transparent 64%)}
 .g-cover strong{position:absolute;z-index:1;bottom:17px;left:15px;transform:rotate(var(--tilt-hero)) skew(-5deg);font:var(--fw-black) 36px/1 var(--font-display);color:var(--c-surface);text-shadow:-2px -2px var(--c-ink),2px -2px var(--c-ink),-2px 2px var(--c-ink),2px 2px var(--c-ink),3px 5px var(--c-ink),-1px 5px var(--c-ink)}
 .g-cover em{font:var(--fw-black) 66px/1 var(--font-num);margin:0 4px;color:var(--accent)}
-.g-card[data-badge="全"] strong{font-size:40px;color:var(--accent)}
 .g-count{position:absolute;z-index:1;top:11px;right:12px;display:flex;align-items:center;min-height:30px;padding:0 9px;font-size:var(--fs-body);background:var(--accent);transform:rotate(4deg)}
 .g-count svg{margin-left:5px;transform:rotate(180deg);stroke-width:3}
-.g-picks{display:flex;align-items:center;padding:8px 12px;font-size:var(--fs-body);font-weight:var(--fw-bold);line-height:22px}
-.g-picks b{flex:none;width:24px;margin-right:12px;padding:3px 0;transform:rotate(var(--tilt-stamp));font-size:var(--fs-sm);line-height:15px;text-align:center;background:var(--accent);border:var(--bd-mid);box-shadow:var(--sh-tag);border-radius:var(--r-sm)}
-.g-picks span span{display:block}
 @media(max-width:359px){
   .g-cover{height:130px}
   .g-card{margin-top:14px}
-  .g-picks{font-size:13px;padding:8px 9px}
-  .g-picks b{margin-right:9px}
 }
 .g-it{display:flex;align-items:center;width:100%;min-height:54px;padding:10px 13px;border-bottom:var(--bd-dash);text-align:left}
 .g-it:last-child{border-bottom:0}
@@ -398,12 +400,11 @@ svg{display:block;overflow:visible}
 .g-pin{flex:none;display:inline-flex;align-items:center;margin-left:8px;padding:2px 5px;border-radius:var(--r-sm);font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--c-ink);background:var(--c-ice);border:var(--bd-mid);box-shadow:var(--sh-tag)}
 .g-pin svg{width:10px;height:10px;margin-right:3px}
 .g-it .ar{flex:none;margin-left:var(--sp-2);color:var(--c-ink-dim)}
-.g-dhero{position:relative;min-height:136px;padding:14px;margin-bottom:var(--sp-3);display:flex;flex-direction:column;justify-content:flex-end;border-radius:var(--r-lg);overflow:hidden;background:var(--c-ink);box-shadow:var(--sh-card);border:var(--bd-heavy);margin-top:14px}
+.g-dhero{position:relative;min-height:180px;min-height:clamp(136px,26vh,230px);padding:14px;margin-bottom:16px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:var(--r-lg);overflow:hidden;background:var(--c-ink);box-shadow:var(--sh-card);border:var(--bd-heavy);margin-top:14px}
 .g-dhero img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
-.g-dhero-scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(23,21,26,.28) 0%,rgba(23,21,26,.88) 100%)}
+.g-dhero-scrim{position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(transparent 20%,rgba(23,21,26,.9))}
 .g-dhero .g-ch{position:relative;z-index:2;align-self:flex-start;margin:0 0 8px;padding:3px 9px;font-size:var(--fs-xs);background:var(--c-yellow)}
 .g-dhero h2{position:relative;z-index:2;font-size:var(--fs-h1);line-height:1.3;letter-spacing:-.01em;color:var(--c-surface)}
-.g-h{margin:var(--sp-4) 0 8px;font-size:var(--fs-body);font-weight:var(--fw-black);color:var(--c-ink);border:var(--bd-mid);box-shadow:var(--sh-tag);border-radius:var(--r-sm);display:inline-block;background:var(--c-yellow);padding:2px 9px}
 .g-need{display:flex;margin-top:var(--sp-3);padding:10px 12px;border-radius:var(--r-md);background:var(--c-surface);box-shadow:var(--sh-tag);font-size:var(--fs-body);line-height:1.7;color:var(--c-ink-sub);border:var(--bd-mid)}
 .g-need b{flex:none;margin-right:var(--sp-2);font-weight:var(--fw-bold);color:var(--c-warn)}
 .g-steps{margin:0;padding:4px 14px;border-radius:var(--r-md);background:var(--c-surface);box-shadow:var(--sh-tag);border:var(--bd-mid)}
@@ -419,8 +420,93 @@ svg{display:block;overflow:visible}
 .g-note li:before{content:'';position:absolute;left:0;top:10px;width:5px;height:5px;background:var(--c-warn);border-radius:50%}
 .g-note li+li{margin-top:10px}
 .g-note p{font-size:var(--fs-body);line-height:1.75;color:var(--c-ink-sub)}
-.g-go{display:flex;flex-wrap:wrap;margin-top:18px}
-.g-go .sk{flex:none;padding:0 16px;margin:0 10px 10px 0}
+
+#guideBody{--room:calc(100vh - var(--top) - var(--dock-bottom) - 128px)}
+.strip,.chapters,.topic,.picker,#guideBody summary,#guideBody .others-toggle{font-size:14px;font-weight:700}
+#guideBody summary{list-style:none;cursor:pointer}
+#guideBody summary::-webkit-details-marker{display:none}
+.strip,.strip button,.progress,.locked,.picker p,.picker header,.question,#guideBody summary,#guideBody .others-toggle{display:flex;align-items:center}
+.strip{gap:8px;height:64px}
+.strip strong{font-size:18px;font-weight:900}
+.strip button{border:var(--bd-mid);border-radius:8px;box-shadow:var(--sh-tag);height:36px;padding:0 10px;background:white;font-size:13px;font-weight:900}
+.strip .progress{margin-left:auto;background:var(--c-ice);gap:6px}
+.progress svg,.locked svg,.picker p svg{width:16px}
+#guideBody .question{width:100%;min-height:56px;text-align:left;padding:10px 12px;gap:10px;border-bottom:var(--bd-dash);line-height:1.45}
+.question span{flex:1}
+.question i{font-style:normal;font-size:12px;line-height:24px;text-align:center;width:24px;border-radius:4px;color:var(--c-yellow);background:var(--c-ink)}
+.question svg{width:16px}
+#guideBody .others-toggle{width:100%}
+#guideBody summary,#guideBody .others-toggle,.locked,.picker p{justify-content:center;gap:6px;min-height:44px;font-size:13px}
+#guideBody summary:after,#guideBody .others-toggle:after{content:'';width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 0 0 4px}
+#guideBody details[open]>summary:after,#guideBody [data-guide-collapse]:after{transform:rotate(225deg);margin-top:4px}
+.locked{color:var(--c-ink-dim);background:var(--c-surface-tint);font-size:12px}
+.topic,.poster,.picker,.walk{background:white;border:var(--bd-heavy);border-radius:12px;box-shadow:var(--sh-card);overflow:hidden}
+.banner,.poster{position:relative;background:var(--c-ink);color:white;text-align:left}
+.banner{height:160px;height:clamp(90px,24vh,200px);border-bottom:var(--bd-heavy)}
+.banner img,.poster img,.banner:after,.poster:after{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;object-fit:cover}
+.banner:after,.poster:after{content:'';background:linear-gradient(180deg,transparent 26%,rgba(23,21,26,.85))}
+.banner b,.poster b,.banner span,.poster i,.poster span,.poster>svg{position:absolute;z-index:1}
+.banner b,.poster b{bottom:12px;left:12px;font-size:22px;font-weight:900;text-shadow:var(--sh-tag)}
+.banner b{font-size:30px}
+.hot,.poster i,.poster span{display:grid;place-items:center;background:var(--c-yellow);color:var(--c-ink);border:var(--bd-mid);border-radius:5px;box-shadow:var(--sh-tag);font-size:12px;font-weight:900;transform:rotate(-3deg)}
+.hot{left:12px;top:12px;padding:4px 9px}
+.chapters .g-card,.chapters .topic{margin:0 0 14px}
+.chapters .topic .g-card{margin:0;border:0;border-radius:0;box-shadow:none}
+.chapters>.g-card .g-cover{border:0}
+.chapters .question:last-child{border:0}
+.chapters .locked{border-radius:8px}
+.veil{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:20;overscroll-behavior:contain;touch-action:none;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gut) calc(18px + var(--bottom));background:rgba(23,21,26,.55)}
+.picker{background:var(--c-bg)}
+.picker header{background:var(--print);font-size:18px;font-weight:900;justify-content:space-between;padding:0 0 0 16px;border-bottom:var(--bd-heavy)}
+.picker header button{font-size:24px;width:48px;height:48px}
+.picker>div{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:10px;gap:10px;padding:16px 14px 4px}
+.picker>div button{background:white;border:var(--bd-mid);border-radius:8px;box-shadow:var(--sh-tag);height:44px}
+.picker button[aria-pressed=true]{background:var(--c-go)}
+.picker p{color:var(--c-ink-sub)}
+.walk .g-need,.walk .g-steps,.walk .g-note{border:0;box-shadow:none;margin:0;border-radius:0}
+.walk .g-need{border-bottom:var(--bd-dash)}
+.walk mark{color:var(--c-ink);font-weight:var(--fw-black);background:linear-gradient(transparent 55%,var(--c-yellow) 55%)}
+.walk mark.warn{background:var(--c-hot-soft)}
+.walk mark.name{background:linear-gradient(transparent 75%,var(--c-ice) 75%);font-weight:var(--fw-bold)}
+.g-go{display:grid;grid-gap:10px;gap:10px;margin-top:16px}
+.g-go .sk{width:100%;min-width:0;margin:0;padding:6px 12px;overflow-wrap:break-word;overflow-wrap:anywhere}
+@media(max-height:640px){
+  .strip{height:52px}
+  .strip strong{font-size:16px}
+  .strip button{height:32px;padding:0 8px;font-size:12px}
+  #guideBody .question{min-height:45px;padding:7px 10px;gap:6px}
+  #guideBody .g-dhero{margin:10px 0;min-height:118px}
+  #guideBody .g-dhero h2{font-size:20px}
+  #guideBody .g-go{margin-top:10px}
+  .banner{height:88px}
+  .banner b{font-size:22px;bottom:6px}
+  .hot{top:8px}
+}
+
+.posters{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px;gap:12px;grid-template-rows:1.15fr repeat(3,1fr);height:calc(var(--room) - 64px);min-height:340px;max-height:620px}
+.poster:first-child{grid-column:1/-1}
+.poster{min-height:0}
+.poster i{left:10px;top:10px;width:34px;height:32px}
+.poster>svg{bottom:14px;right:7px}
+.poster:first-child b{font-size:26px}
+.poster span{right:12px;top:12px;transform:none;background:var(--c-ice);padding:4px 8px}
+.poster:last-child i{background:var(--c-hot)}
+.poster[data-zone="4"] b{font-size:19px}
+#guideBody>.topic .question{min-height:56px;min-height:clamp(46px,8.8vh,74px)}
+@media(max-height:640px){
+  .posters{grid-gap:9px;gap:9px;height:calc(var(--room) - 52px);min-height:290px;max-height:none}
+  .poster i{left:7px;top:6px;width:26px;height:24px}
+  .poster i svg,.poster>svg{width:17px}
+  .poster b,.poster[data-zone="4"] b{font-size:16px;bottom:6px;left:8px}
+  .poster:first-child b{font-size:21px}
+  .poster>svg{bottom:6px;right:5px}
+}
+
+/* 带 var() 的高度会延后校验，先确认内核支持数学函数。 */
+@supports (height:clamp(1px,2px,3px)){
+  .posters{height:clamp(340px,calc(var(--room) - 64px),620px)}
+  @media(max-height:640px){.posters{height:max(290px,calc(var(--room) - 52px))}}
+}
 
 /* 底栏与主操作 */
 .nav-wrap{flex:none;position:relative;z-index:6;padding:0 0 var(--bottom);background:var(--c-ink)}
@@ -517,7 +603,12 @@ svg{display:block;overflow:visible}
 .sc-near-tx{flex:1;min-width:0;font-size:var(--fs-sm);font-weight:var(--fw-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-near-d{flex:none;margin-left:6px;font-size:var(--fs-sm);color:var(--c-ink)}
 .d-guide{display:block;width:calc(100% - var(--sp-3) * 2);min-height:44px;margin:var(--sp-2) var(--sp-3) 0;padding:var(--sp-3);text-align:left;font-size:var(--fs-body);font-weight:var(--fw-bold);color:var(--c-ink);background:var(--c-ice);border-radius:var(--r-md);box-shadow:var(--sh-tag);border:var(--bd-mid)}
-.d-guide i{font-style:normal;color:var(--c-ink);margin-right:6px}
+.point-guides{margin:10px var(--sp-3) 0;background:white;border:var(--bd-mid);border-radius:var(--r-md);box-shadow:var(--sh-tag);overflow:hidden}
+.point-guides b{display:block;padding:4px 10px;background:var(--c-ice);font-size:var(--fs-sm);border-bottom:var(--bd-mid)}
+.point-guides button{width:100%;display:flex;align-items:center;gap:6px;min-height:36px;padding:5px 10px;font-size:13px;font-weight:var(--fw-bold);text-align:left;border-top:var(--bd-dash)}
+.point-guides b+button{border:0}
+.point-guides button span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.point-guides svg{width:14px;height:14px}
 .stats{display:flex;flex-wrap:wrap;align-items:baseline;padding:var(--sp-3) var(--sp-3) var(--sp-2)}
 .stc{min-width:0;margin-right:var(--sp-4)}
 .stc:last-child{margin-right:0}
@@ -537,7 +628,7 @@ svg{display:block;overflow:visible}
 .fx-mine{font-size:var(--fs-body);font-weight:var(--fw-bold);color:var(--c-warn)}
 .fx-lbl{margin-top:var(--sp-1);font-size:var(--fs-xs);color:var(--c-ink-dim)}
 .fx-code{margin-top:var(--sp-2);padding:var(--sp-2);font-family:var(--font-mono);font-size:var(--fs-sm);line-height:1.5;color:var(--c-ink);background:var(--c-surface-tint);border-radius:var(--r-sm);
-  overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  overflow-wrap:break-word;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .fx-act{display:flex;margin-top:var(--sp-2)}
 .fx-act .sk{height:36px;font-size:var(--fs-sm)}
 
@@ -620,7 +711,10 @@ svg{display:block;overflow:visible}
 
 .srch{position:fixed;left:0;right:0;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;background:var(--c-bg)}
 #gDock{position:fixed;left:0;right:0;bottom:var(--dock-bottom);z-index:5}
-#gDock:has(>.sbar:not([hidden]))::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--search-gap);background:var(--c-bg);pointer-events:none}
+#gHome{position:absolute;bottom:var(--search-gap);left:10px;height:var(--search-h);width:82px;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--c-yellow)}
+#gHome:not([hidden])+#gFind{left:102px;padding:0 10px}
+#gHome:not([hidden])+#gFind em{display:none}
+#gFind em{font-style:normal}
 .sbar.s-input{position:static;flex:none;margin:var(--search-gap) var(--gut) 0;padding-right:var(--sp-2);height:52px}
 #app:not(.mode-guide) #gInput{display:none}
 #gFind span{color:var(--c-ink-dim);font-weight:var(--fw-black)}
@@ -644,7 +738,7 @@ svg{display:block;overflow:visible}
 .s-h small{font-size:var(--fs-sm);margin-left:10px}
 .s-ic{flex:none;width:20px;margin-right:10px}
 .s-tx{flex:1;min-width:0}
-.s-tx b{display:block;font-size:var(--fs-body);font-weight:var(--fw-bold);line-height:1.3;overflow-wrap:anywhere;color:var(--c-ink)}
+.s-tx b{display:block;font-size:var(--fs-body);font-weight:var(--fw-bold);line-height:1.3;overflow-wrap:break-word;overflow-wrap:anywhere;color:var(--c-ink)}
 .s-tx small{display:block;margin-top:2px;font-size:var(--fs-sm);color:var(--c-ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-r{flex:none;margin-left:8px;font-size:var(--fs-sm);padding:2px 8px;background:var(--c-yellow);border:var(--bd-mid);border-radius:var(--r-sm)}
 .s-h:first-child{padding-top:2px}
@@ -771,6 +865,17 @@ button.entry-name{padding-left:37px;min-height:44px}
 .list-code{border:var(--bd-mid);background:var(--c-yellow);border-radius:var(--r-md);padding:8px;margin-top:8px;min-height:44px;font-size:var(--fs-sm);box-shadow:var(--sh-tag)}
 .list-code span{flex:1;margin:0 8px;font-size:var(--fs-body);text-align:left;word-break:break-all}
 .list-code strong{color:var(--c-ink);background:var(--c-surface);border:var(--bd-mid);padding:4px;border-radius:var(--r-sm)}
+/* Chrome 84 同时支持无前缀 appearance 和 flex gap。更早的版本用 margin。 */
+@supports not (appearance:none){
+  .strip,.strip .progress,#guideBody .question,#guideBody summary,#guideBody .others-toggle,.locked,.picker p,.point-guides button,#gHome{gap:0}
+  .strip>strong{margin-right:8px}
+  .strip .progress>svg,.point-guides button>svg{margin-left:6px}
+  .locked>svg,.picker p>svg{margin-right:6px}
+  #guideBody .question>*+*{margin-left:10px}
+  #guideBody summary:after,#guideBody .others-toggle:after{margin-left:10px}
+  #gHome>svg{margin-right:4px}
+  @media(max-height:640px){#guideBody .question>*+*{margin-left:6px}}
+}
 </style>
 <link rel="stylesheet" href="./tj.css">
 </head>
@@ -819,7 +924,7 @@ button.entry-name{padding-left:37px;min-height:44px}
 
     <div class="hm-sec">
       <h3>全量图鉴</h3>
-      <button type="button" class="hm-more num" id="hmAllTj">共 2,113 条 · 全部 ›</button>
+      <button type="button" class="hm-more num" id="hmAllTj">共 2,701 条 · 全部 ›</button>
     </div>
     <section class="hm-tjwrap">
       <div class="hm-tj2">
@@ -850,6 +955,20 @@ button.entry-name{padding-left:37px;min-height:44px}
           <small class="num" id="hmTjHair">155 款</small>
           <span class="hm-mini-avas"><img src="./assets/home/ava_jason.webp" alt=""/><img src="./assets/home/ava_lucia.webp" alt=""/></span>
         </button>
+        <button type="button" class="hm-tjsm" data-hm-tj="tat">
+          <div class="hm-smbox"><span class="hm-cell"><span class="hm-smpic" id="hmTatPic"></span></span></div>
+          <b>纹身图案</b>
+          <small class="num" id="hmTjTat">477 款</small>
+          <span class="hm-mini-avas"><img src="./assets/home/ava_jason.webp" alt=""/><img src="./assets/home/ava_lucia.webp" alt=""/></span>
+        </button>
+        <button type="button" class="hm-tjsm hm-tjsm-wide" data-hm-tj="mk">
+          <div class="hm-smbox"><span class="hm-cell"><span class="hm-smpic" id="hmMkPic"></span></span></div>
+          <div class="hm-wtx">
+            <b>露西娅妆容</b>
+            <small class="num" id="hmTjMk">63 款 · 13 家沙龙与杂志造型</small>
+          </div>
+          <span class="hm-mini-avas"><img src="./assets/home/ava_lucia.webp" alt="露西娅"/></span>
+        </button>
       </div>
       <div class="hm-duo">
         <button type="button" class="hm-dcard dj" data-hm-tj="cloth" data-hm-role="j">
@@ -869,7 +988,7 @@ button.entry-name{padding-left:37px;min-height:44px}
     </div>
     <section class="hm-gcard" id="hmHotGuides"></section>
 
-    <p class="foot"><b id="hmHeroSub"></b><br>多源数据与实机信息交叉核对 · 离线高清全图 / 图鉴 / 分章攻略<br>点位标注刷新方式与核实等级 · 玩家自制非官方工具，与游戏官方无关</p>
+    <p class="foot"><b id="hmHeroSub"></b><br>多源数据与实机信息交叉核对 · 离线高清全图 / 图鉴 / 分区攻略<br>点位标注刷新方式与核实等级 · 玩家自制非官方工具，与游戏官方无关</p>
   </main>
 
   <section class="view" id="tjView" hidden></section>
@@ -882,9 +1001,10 @@ button.entry-name{padding-left:37px;min-height:44px}
     <div id="guideBody"></div>
     <p class="foot">多家攻略交叉核对后整理，不一定是最优解，仅供参考<br>点位是玩家社区标的，标「未完全核实」的可能偏几十米<br>部分点位参考社区开源地图（CC BY 4.0）<br>玩家自制非官方工具，与游戏官方无关</p>
     <div id="gDock">
+      <button type="button" class="sk" id="gHome" data-home aria-label="返回分区"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>分区</button>
       <button type="button" class="sbar" id="gFind">
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6L17 17"/></svg>
-        <span>搜全部攻略的标题或关键词</span>
+        <span>搜全部攻略<em>的标题或关键词</em></span>
       </button>
       <button type="button" class="sk p" id="gTop" aria-label="回到顶部" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M5 14l7-7 7 7M12 7v13"/></svg></button>
     </div>
@@ -986,25 +1106,6 @@ button.entry-name{padding-left:37px;min-height:44px}
   <div class="return-dock"><button type="button" id="listBack">返回首页</button></div>
 </section>
 <div class="toast" id="toast" role="status"></div>
-<style>#follow{display:none!important}</style>
-<script>
-if (!window.xhs) {
-  window.xhs = {
-    launchOptions: { miniToolEnv: { buildVersion: 9999000 } },
-    miniTool: {
-      getStorage: function (o) {
-        var v = null;
-        try { v = localStorage.getItem('gta6_' + o.key); } catch (e) {}
-        return Promise.resolve({ data: v === null ? '' : v });
-      },
-      setStorage: function (o) {
-        try { localStorage.setItem('gta6_' + o.key, o.data); return Promise.resolve({ errMsg: 'setStorage:ok' }); }
-        catch (e) { return Promise.resolve({ errMsg: 'setStorage:fail' }); }
-      }
-    }
-  };
-}
-</script>
 <script defer src="./data.js"></script>
 <script defer src="./tjdata.js"></script>
 <script defer src="./tj.js"></script>
