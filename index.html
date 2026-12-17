@@ -1106,6 +1106,25 @@ button.entry-name{padding-left:37px;min-height:44px}
   <div class="return-dock"><button type="button" id="listBack">返回首页</button></div>
 </section>
 <div class="toast" id="toast" role="status"></div>
+<style>#follow{display:none!important}</style>
+<script>
+if (!window.xhs) {
+  window.xhs = {
+    launchOptions: { miniToolEnv: { buildVersion: 9999000 } },
+    miniTool: {
+      getStorage: function (o) {
+        var v = null;
+        try { v = localStorage.getItem('gta6_' + o.key); } catch (e) {}
+        return Promise.resolve({ data: v === null ? '' : v });
+      },
+      setStorage: function (o) {
+        try { localStorage.setItem('gta6_' + o.key, o.data); return Promise.resolve({ errMsg: 'setStorage:ok' }); }
+        catch (e) { return Promise.resolve({ errMsg: 'setStorage:fail' }); }
+      }
+    }
+  };
+}
+</script>
 <script defer src="./data.js"></script>
 <script defer src="./tjdata.js"></script>
 <script defer src="./tj.js"></script>
