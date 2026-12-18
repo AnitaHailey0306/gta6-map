@@ -311,6 +311,7 @@
   var STORAGE_MIN = 9460, CLOUD_MIN = 9510, SHARE_MIN = 9530;
   var CLOUD_COL = 'gta6_save', CLOUD_KEY = 'cloud_v1', CLOUD_THROTTLE = 60000;
   var PREF_KEY = 'show_v3';   // 12-03 合包改了默认开的类，换新键，预览期存的旧偏好不带过来
+  var SHARE_PROMPT_KEY = 'share_prompt_v1';
   // 玩家自己纠正的点位：「类别:点 id」-> [原 ox, 原 oy, 新 ox, 新 oy]，存档码和云端共用
   var FIX_KEY = 'fix_v1', fixes = {};
   var PLAT_KEY = 'plat_v1', platDone = {};
@@ -489,7 +490,7 @@
     scheduleCloudWrite();
   }
   function storageError(key, error) {
-    if (key === PREF_KEY) console.warn('界面偏好存取失败', key, error);
+    if (key === PREF_KEY || key === SHARE_PROMPT_KEY) console.warn('界面偏好存取失败', key, error);
     else stopCloud({ key: key, error: error });
   }
   function readStorage(mt, key) {
@@ -2898,7 +2899,7 @@
         { id: 'chal_70', n: '游戏内挑战完成', req: '70 / 80 项', t: 70 },
         { id: 'arcade_4', n: '游玩 4 款不同街机小游戏', req: '4 / 4 款', go: 'minigame', pointName: /^街机(?:机台)?(?: · |$)/, t: 4 },
         { id: 'pool_5', n: '台球击败 5 名对手', req: '5 / 7 人', go: 'minigame', pointName: /^台球桌(?: · |$)/, t: 5 },
-        { id: 'golf_2', n: '游玩 2 处迷你高尔夫', req: '2 / 3 处', go: 'minigame', pointName: /^迷你高尔夫 · /, t: 2 },
+        { id: 'golf_2', n: '游玩 2 处迷你高尔夫', req: '2 / 2 处', go: 'minigame', pointName: /^迷你高尔夫 · /, t: 2 },
         { id: 'brett_15', n: '布雷特狩猎清单', req: '15 项（含传说动物）', go: 'legend', t: 15 }
       ]
     },
@@ -3420,6 +3421,53 @@
 
   var SHARE_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
   var shareBusy = false;
+  var sharePrompt = $('sharePrompt'), shareNow = $('shareNow'), shareClose = $('shareClose');
+  var sharePromptFocus;
+  function initSharePrompt(shareReady, homeReady) {
+    var interacted = false;
+    var interactionEvents = ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown', 'wheel', 'scroll'];
+    function markInteraction() { interacted = true; }
+    function removeInteractionListeners() {
+      interactionEvents.forEach(function (type) {
+        document.removeEventListener(type, markInteraction, true);
+      });
+    }
+    interactionEvents.forEach(function (type) {
+      document.addEventListener(type, markInteraction, true);
+    });
+    Promise.all([shareReady, homeReady]).then(function (ready) {
+      if (!ready[0] || !storage) return;
+      return readStorage(storage, SHARE_PROMPT_KEY).then(function (state) {
+        if (state === null) return writeStorage(storage, SHARE_PROMPT_KEY, '{"opens":1}');
+        // 旧弹框已关闭时留的是 {}；只有明确记录过第一次打开才会进入这里。
+        if (!state || state.opens !== 1) return;
+        var shown = !interacted && st.tab === 'home' && !sOpenNow && !platOpen && $('lists').hidden;
+        if (shown) {
+          sharePromptFocus = document.activeElement;
+          sharePrompt.hidden = false;
+          shareClose.focus();
+        }
+        return writeStorage(storage, SHARE_PROMPT_KEY, JSON.stringify({ opens: 2, shown: shown }));
+      });
+    }).then(removeInteractionListeners, function (error) {
+      removeInteractionListeners();
+      throw error;
+    });
+  }
+  function dismissSharePrompt() {
+    sharePrompt.hidden = true;
+    if (sharePromptFocus) sharePromptFocus.focus();
+  }
+  sharePrompt.addEventListener('click', function (e) {
+    if (e.target === sharePrompt || shareClose.contains(e.target)) dismissSharePrompt();
+  });
+  sharePrompt.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { dismissSharePrompt(); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      (document.activeElement === shareClose ? shareNow : shareClose).focus();
+    }
+  });
   function initShareBtn(mt) {
     if (!mt || $('hmShare')) return;
     var host = $('hmMastR');
@@ -3429,7 +3477,7 @@
     btn.className = 'hm-share';
     btn.id = 'hmShare';
     btn.innerHTML = SHARE_SVG + '<span>分享给朋友</span>';
-    btn.addEventListener('click', function () {
+    function share() {
       if (shareBusy) return;
       dropFollow();
       shareBusy = true;
@@ -3443,16 +3491,23 @@
         btn.disabled = false;
         btn.classList.remove('busy');
       });
+    }
+    btn.addEventListener('click', share);
+    shareNow.addEventListener('click', function () {
+      dismissSharePrompt();
+      share();
     });
     host.appendChild(btn);
+    return true;
   }
 
   // ---------- 启动 ----------
   initHome();
   showTab('home');
-  getMiniToolForClient(SHARE_MIN, ['share']).then(initShareBtn);
   var loading = loadDone(), saving = loading;
-  Promise.all([fitTop(), loading]).then(function () {
+  var homeReady = Promise.all([fitTop(), loading]);
+  initSharePrompt(getMiniToolForClient(SHARE_MIN, ['share']).then(initShareBtn), homeReady);
+  homeReady.then(function () {
     if (progressReadFailed) { dropFollow(); return; }
     // 位置定下来再显示提示、画箭头；只画这一次，播完摘掉动画类，切页回来不重播
     var fo = $('follow');

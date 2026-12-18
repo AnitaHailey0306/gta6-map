@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="version" content="1.8.1" />
+<meta name="version" content="1.8.2" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>雷奥奈达地图（给他最好的爱）</title>
 <link rel="preload" as="image" href="./assets/sunset-scout.webp" />
@@ -456,6 +456,10 @@ svg{display:block;overflow:visible}
 .chapters .question:last-child{border:0}
 .chapters .locked{border-radius:8px}
 .veil{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:20;overscroll-behavior:contain;touch-action:none;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gut) calc(18px + var(--bottom));background:rgba(23,21,26,.55)}
+.share-veil{z-index:29;justify-content:center;align-items:center;padding:var(--gut)}
+.share-panel{width:100%;max-width:360px;padding:var(--sp-5);background:var(--c-surface);color:var(--c-ink);border:var(--bd-heavy);border-radius:var(--r-lg);box-shadow:var(--sh-hero);animation:unfold var(--dur-panel) var(--ease)}
+.share-panel p{margin:0 0 var(--sp-4);font-size:var(--fs-h3);line-height:1.6}
+.share-actions{display:flex}
 .picker{background:var(--c-bg)}
 .picker header{background:var(--print);font-size:18px;font-weight:900;justify-content:space-between;padding:0 0 0 16px;border-bottom:var(--bd-heavy)}
 .picker header button{font-size:24px;width:48px;height:48px}
@@ -1105,6 +1109,15 @@ button.entry-name{padding-left:37px;min-height:44px}
   <div id="listItems" class="pl-body"></div>
   <div class="return-dock"><button type="button" id="listBack">返回首页</button></div>
 </section>
+<div class="veil share-veil" id="sharePrompt" hidden>
+  <section class="share-panel" role="dialog" aria-modal="true" aria-label="分享" aria-describedby="shareMessage">
+    <p id="shareMessage">觉得好用的话可以分享一下，目前攻略图文不太好做，只能依赖这个了，后续也会持续更新</p>
+    <div class="share-actions">
+      <button type="button" class="sk p" id="shareNow">分享</button>
+      <button type="button" class="sk" id="shareClose">知道啦</button>
+    </div>
+  </section>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <style>#follow{display:none!important}</style>
 <script>
