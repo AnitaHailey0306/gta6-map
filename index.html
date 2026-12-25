@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<meta name="color-scheme" content="only light">
 <link rel="icon" href="data:,">
 <meta charset="UTF-8" />
 <meta name="version" content="1.8.3" />
@@ -1098,6 +1099,7 @@ button.entry-name{padding-left:37px;min-height:44px}
 .tj-foot{padding:var(--sp-2) 0 var(--sp-4);text-align:center;font-size:var(--fs-xs);line-height:16px;color:var(--c-ink-dim)}
 </style>
 <style>
+:root{color-scheme:only light}
 .tj-pic[data-status]{position:relative}
 .tj-pic[data-status]::after{content:attr(data-status);position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#fff;background:#171833aa}
 </style></head>
@@ -1407,9 +1409,6 @@ function catalog() {
 
 async function loadCatalog() {
   const src = './catalog.3696c9f3f03cb81f.js'
-  if (!navigator.onLine && navigator.serviceWorker?.controller && !await caches.match(src)) {
-    throw new Error('本机尚未保存图鉴')
-  }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')
     script.src = src
